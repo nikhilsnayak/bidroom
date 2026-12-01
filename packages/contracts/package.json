@@ -1,0 +1,22 @@
+{
+  "name": "@cave-stack/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#internal/*": "./src/*",
+    "#modules/*": "./src/modules/*"
+  },
+  "exports": {
+    "./AppRpcs": "./src/AppRpcs.ts",
+    "./InternalServerError": "./src/InternalServerError.ts",
+    "./modules/*": "./src/modules/*/index.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}
