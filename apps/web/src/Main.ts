@@ -1,10 +1,10 @@
 import { AppRpcClient } from '@bidroom/client-runtime/AppRpcClient';
 import { RoomLayer } from '@bidroom/client-runtime/modules/Room';
-import { SessionLayer } from '@bidroom/client-runtime/modules/Session';
 import { Router } from '@effect/ui';
 import { DevTools } from '@effect/ui-devtools';
 import { BrowserHost, BrowserRouter } from '@effect/ui/html';
 import { Effect, Layer } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { FetchHttpClient } from 'effect/http';
 
 import { App } from './App.ts';
@@ -13,7 +13,8 @@ import { AppRoute } from './Routes.ts';
 import './Global.css';
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL ?? 'http://localhost:1337';
-const AppLayer = Layer.merge(RoomLayer, SessionLayer).pipe(
+const AppLayer = RoomLayer.pipe(
+  Layer.provide(SecureRandom.layerWebCrypto),
   Layer.provide(AppRpcClient.layerHttp(backendUrl)),
   Layer.provide(FetchHttpClient.layer),
   Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { credentials: 'include' })),

@@ -5,7 +5,6 @@ import { HttpRouter } from 'effect/http';
 import { RpcServer } from 'effect/rpc';
 
 import { RoomHandlersLayer } from '#modules/AuctionRoom/Handlers.ts';
-import { SessionHandlersLayer } from '#modules/Session/Handlers.ts';
 import { SessionMiddlewareLayer, webOrigins } from '#modules/Session/SessionMiddleware.ts';
 
 import { RpcDefectBoundaryLayer } from './RpcDefectBoundary.ts';
@@ -14,7 +13,7 @@ const RpcLayer = RpcServer.layer(AppRpcs).pipe(
   Layer.merge(
     HttpRouter.cors({ allowedOrigins: webOrigins, allowedMethods: ['POST'], credentials: true }),
   ),
-  Layer.provide([RoomHandlersLayer, SessionHandlersLayer]),
+  Layer.provide(RoomHandlersLayer),
   Layer.provide([SessionMiddlewareLayer, RpcDefectBoundaryLayer]),
   Layer.provide(SecureRandom.layerWebCrypto),
   Layer.provide(RpcServer.layerProtocolHttp({ path: rpcPath })),

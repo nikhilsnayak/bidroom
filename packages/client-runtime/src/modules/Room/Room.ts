@@ -1,11 +1,12 @@
-import { RoomId, RoomNotFound, RoomTitle } from '@bidroom/contracts/modules/Room';
+import { RoomId, RoomIdTaken, RoomNotFound, RoomTitle } from '@bidroom/contracts/modules/Room';
 import { Command, Query } from '@effect/ui';
-import { Effect, Layer, Schema } from 'effect';
+import { Effect, Layer, Schedule, Schema } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
 import {
   AppRpcClient,
-  catchResponseDefects,
   RequestError,
+  requestErrorMessage,
   withRequestPolicy,
 } from '#internal/AppRpcClient.ts';
 
@@ -23,15 +24,42 @@ export class GetRoom extends Query.Service<GetRoom>()('Room/GetRoom', {
   );
 }
 
+export const CreateRoomError = Schema.Union([RoomIdTaken, RequestError]);
+export type CreateRoomError = typeof CreateRoomError.Type;
+
+export const createRoomErrorMessage = (error: CreateRoomError) =>
+  error._tag === 'RoomIdTaken'
+    ? "Couldn't create the room. Try again."
+    : requestErrorMessage(error);
+
+const encodeBase64Url = Schema.encodeSync(Schema.Uint8ArrayFromBase64Url);
+
+const isTransient = (error: CreateRoomError) =>
+  error._tag === 'RpcClientError' || error._tag === 'InternalServerError';
+
 export class CreateRoom extends Command.Service<CreateRoom>()('Room/CreateRoom', {
   args: { title: RoomTitle },
   success: RoomId,
-  error: RequestError,
+  error: CreateRoomError,
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* AppRpcClient;
-      return ({ title }) => client['Room.Create']({ title }).pipe(catchResponseDefects);
+      const random = yield* SecureRandom.SecureRandom;
+      return Effect.fnUntraced(function* ({ title }) {
+        const bytes = yield* random.randomBytes(16);
+        const roomId = RoomId.make(encodeBase64Url(bytes));
+        yield* client['Room.Create']({ roomId, title }).pipe(
+          withRequestPolicy,
+          Effect.retry(($) =>
+            $(Schedule.exponential('250 millis')).pipe(
+              Schedule.upTo({ times: 3 }),
+              Schedule.while(({ input }) => isTransient(input)),
+            ),
+          ),
+        );
+        return roomId;
+      });
     }),
   );
 }

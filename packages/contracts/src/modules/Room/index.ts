@@ -1,1 +1,1 @@
-export { RoomId, RoomNotFound, RoomRpcs, RoomTitle } from './Room.ts';
+export { RoomId, RoomIdTaken, RoomNotFound, RoomRpcs, RoomTitle } from './Room.ts';

@@ -1,3 +1,8 @@
-export { CreateRoomEvents, CreateRoomLogic, CreateRoomMessage } from './CreateRoomLogic.ts';
-export { CreateRoom, GetRoom, RoomLayer } from './Room.ts';
+export {
+  CreateRoomEvents,
+  CreateRoomLogic,
+  CreateRoomMessage,
+  isSubmitting,
+} from './CreateRoomLogic.ts';
+export { CreateRoom, CreateRoomError, createRoomErrorMessage, GetRoom, RoomLayer } from './Room.ts';
 export { RoomPageLogic } from './RoomPageLogic.ts';

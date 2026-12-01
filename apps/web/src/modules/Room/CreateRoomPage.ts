@@ -1,5 +1,9 @@
-import { requestErrorMessage } from '@bidroom/client-runtime/AppRpcClient';
-import { CreateRoomLogic, CreateRoomMessage } from '@bidroom/client-runtime/modules/Room';
+import {
+  createRoomErrorMessage,
+  CreateRoomLogic,
+  CreateRoomMessage,
+  isSubmitting,
+} from '@bidroom/client-runtime/modules/Room';
 import { Button, Field, Form, Input } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import * as stylex from '@stylexjs/stylex';
@@ -9,7 +13,7 @@ import { space, text } from '#internal/theme/tokens.stylex.ts';
 
 export const CreateRoomPage = Html.component(CreateRoomLogic).make({
   view: (h, model) => {
-    const saving = model.submission._tag === 'Saving';
+    const saving = isSubmitting(model.submission);
     return h.section.attrs(stylex.attrs(styles.page)).children(
       h.h1.attrs(stylex.attrs(styles.heading)).children('New room'),
       Form(h, {
@@ -56,7 +60,7 @@ export const CreateRoomPage = Html.component(CreateRoomLogic).make({
         h.p
           .attr('role', 'alert')
           .attrs(stylex.attrs(field.error))
-          .children(requestErrorMessage(model.submission.error)),
+          .children(createRoomErrorMessage(model.submission.error)),
     );
   },
 });

@@ -11,7 +11,7 @@ import {
   CreateRoomMessage,
 } from '#modules/Room/index.ts';
 
-const roomId = RoomId.make('0193a1b2-0000-7000-8000-000000000001');
+const roomId = RoomId.make('r'.repeat(22));
 const errorId = '0193a1b2-0000-7000-8000-0000000000ff';
 
 describe('CreateRoomLogic', () => {
@@ -36,7 +36,20 @@ describe('CreateRoomLogic', () => {
     }),
   );
 
-  it.effect('keeps the title when the server fails', () =>
+  it.effect('ignores a second submit while saving', () =>
+    Effect.gen(function* () {
+      const s = yield* Story.make(CreateRoomLogic, {});
+      s.send(CreateRoomMessage.UpdatedTitle({ value: 'Vintage lamp' }))
+        .send(CreateRoomMessage.SubmittedForm())
+        .expectExact(CreateRoom)
+        .keepPending(CreateRoom)
+        .send(CreateRoomMessage.SubmittedForm());
+      assert.strictEqual(s.pending.length, 1);
+      s.resolve(CreateRoom, roomId).emitted(CreateRoomEvents.CreatedRoom({ roomId }));
+    }),
+  );
+
+  it.effect('keeps the title when the server fails and lets the user try again', () =>
     Effect.gen(function* () {
       const s = yield* Story.make(CreateRoomLogic, {});
       s.send(CreateRoomMessage.UpdatedTitle({ value: 'Vintage lamp' }))
@@ -44,6 +57,8 @@ describe('CreateRoomLogic', () => {
         .fail(CreateRoom, new InternalServerError({ errorId }));
       assert.strictEqual(s.model.title, 'Vintage lamp');
       assert.strictEqual(s.model.submission._tag, 'Failed');
+      s.send(CreateRoomMessage.SubmittedForm()).expectExact(CreateRoom);
+      s.resolve(CreateRoom, roomId).emitted(CreateRoomEvents.CreatedRoom({ roomId }));
     }),
   );
 });

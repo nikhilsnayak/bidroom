@@ -32,19 +32,19 @@ A host creates a room, shares its link, and starts the auction when ready. Guest
 
 ## Waiting-room contract
 
-Clients call Effect RPC at `/rpc` on the backend Worker in `apps/backend`. The Worker resolves the caller from the private session and calls an `AuctionRoom` entity. Each room ID addresses one entity backed by its own Durable Object SQLite. Establish the session before either write can commit so the client can retry using the same identity.
+Clients call Effect RPC at `/rpc` on the backend Worker in `apps/backend`. The Worker resolves the caller from the private session and calls an `AuctionRoom` entity. Each room ID addresses one entity backed by its own Durable Object SQLite.
 
 Browsers carry the session in a `__Host-` prefixed, HttpOnly, Secure, `SameSite=Lax` cookie, accepted only from allowed web origins. The web app and backend are separate Workers, so hosted stages must put them on the same site. Native clients send the session as a bearer token in the `Authorization` header and keep it in secure storage, never in cookies. Both resolve to the same kind of session.
 
-| RPC      | Browser input        | Entity input                  | Domain errors                                       |
-| -------- | -------------------- | ----------------------------- | --------------------------------------------------- |
-| `Create` | `requestId`, `terms` | `sessionId`, resolved `terms` | `CreateRequestConflict`                             |
-| `Get`    | `roomId`             | Optional `sessionId`          | `RoomNotFound`                                      |
-| `Join`   | `roomId`, `name`     | `sessionId`, `name`           | `RoomNotFound`, `HostCannotJoin`, `BidderNameTaken` |
+| RPC      | Browser input     | Entity input                  | Domain errors                                       |
+| -------- | ----------------- | ----------------------------- | --------------------------------------------------- |
+| `Create` | `roomId`, `terms` | `sessionId`, resolved `terms` | `RoomIdTaken`                                       |
+| `Get`    | `roomId`          | `sessionId`                   | `RoomNotFound`                                      |
+| `Join`   | `roomId`, `name`  | `sessionId`, `name`           | `RoomNotFound`, `HostCannotJoin`, `BidderNameTaken` |
 
 All three RPCs return `RoomView` with `roomId`, `status: 'Waiting'`, resolved `terms`, and `bidders`. The caller’s `role` is `Host`, `Guest`, or `Bidder`. The `Bidder` variant includes `bidderId`, which points to its entry in `bidders`.
 
-The web app calls the `Session.Ensure` RPC on start to establish the session. It issues a new session or renews the existing one. The `Create` and `Join` RPCs return `SessionRequired` without one. `Get` works without a session and returns the Guest view.
+Session middleware runs on every RPC. It keeps a valid session or issues a new one, and renews the cookie on each response, so no RPC ever runs without a session and the client never manages one.
 
 ```ts
 interface Bidder {
@@ -53,7 +53,7 @@ interface Bidder {
 }
 ```
 
-- **Create.** The browser assigns one request ID per deliberate creation and reuses it on retry. The Worker derives the room ID from the private session and request ID. The entity initializes the room once. Repeating the request with the same resolved terms returns the same room, and changed terms return `CreateRequestConflict`. Trim the title and require it to be non-empty. `startingPrice` and `minimumRaise` are positive whole-rupee amounts. Apply the ₹1 default for an omitted raise before comparing terms. `duration` is an Effect `Duration` in positive whole seconds, encoded as an ISO 8601 string such as `PT1M`.
+- **Create.** The client picks a random 128-bit room ID per deliberate creation and reuses it when retrying transient failures, so the room ID is the idempotency key. The entity initializes the room once. A repeat from the same session with the same resolved terms succeeds; anything else returns `RoomIdTaken`. A brand-new browser whose very first request loses its response retries under a new session, gets `RoomIdTaken` and leaves an orphan room; this is accepted. Trim the title and require it to be non-empty. `startingPrice` and `minimumRaise` are positive whole-rupee amounts. Apply the ₹1 default for an omitted raise before comparing terms. `duration` is an Effect `Duration` in positive whole seconds, encoded as an ISO 8601 string such as `PT1M`.
 - **Read.** Anyone with the invite link can read the room terms and bidder list. The entity resolves the caller’s role from their session. Session IDs stay private.
 - **Join.** The entity assigns the bidder ID on the first successful join. For a new bidder, trim the name and check case-insensitive uniqueness. Check for existing membership before checking name availability. A repeat join returns the same bidder ID and current name, even if the newly submitted name is taken.
 

@@ -1,4 +1,5 @@
-import { RoomNotFound, RoomTitle } from '@bidroom/contracts/modules/Room';
+import { RoomIdTaken, RoomNotFound, RoomTitle } from '@bidroom/contracts/modules/Room';
+import { SessionId } from '@bidroom/contracts/modules/Session';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
 import { Effect, Option, Schema } from 'effect';
 import { Entity } from 'effect/cluster';
@@ -8,7 +9,10 @@ import { Migrator, SqlClient, SqlSchema } from 'effect/sql';
 import { RoomMigrations } from './RoomMigrations.ts';
 
 export const AuctionRoom = Entity.make('AuctionRoom', [
-  Rpc.make('Create', { payload: { title: RoomTitle } }),
+  Rpc.make('Create', {
+    payload: { title: RoomTitle, host: SessionId },
+    error: RoomIdTaken,
+  }),
   Rpc.make('Get', { success: RoomTitle, error: RoomNotFound }),
 ]);
 
@@ -19,21 +23,27 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
     const sql = yield* SqlClient.SqlClient;
     yield* migrate({ loader: RoomMigrations }).pipe(Effect.orDie);
 
-    const findTitle = SqlSchema.findOneOption({
+    const findRoom = SqlSchema.findOneOption({
       Request: Schema.Void,
-      Result: Schema.Struct({ title: RoomTitle }),
-      execute: () => sql`SELECT title FROM room LIMIT 1`,
+      Result: Schema.Struct({ title: RoomTitle, host_session_id: SessionId }),
+      execute: () => sql`SELECT title, host_session_id FROM room LIMIT 1`,
     });
 
     return AuctionRoom.of({
-      Create: Effect.fn('AuctionRoom.Create')(function* ({ payload }) {
-        const existing = yield* findTitle();
+      Create: Effect.fn('AuctionRoom.Create')(function* ({ payload: { title, host } }) {
+        const existing = yield* findRoom().pipe(Effect.orDie);
         if (Option.isNone(existing)) {
-          yield* sql`INSERT INTO room (title) VALUES (${payload.title})`;
+          return yield* sql`INSERT INTO room (title, host_session_id) VALUES (${title}, ${host})`.pipe(
+            Effect.asVoid,
+            Effect.orDie,
+          );
         }
-      }, Effect.orDie),
+        if (existing.value.title !== title || existing.value.host_session_id !== host) {
+          return yield* new RoomIdTaken();
+        }
+      }),
       Get: Effect.fn('AuctionRoom.Get')(function* () {
-        const existing = yield* findTitle().pipe(Effect.orDie);
+        const existing = yield* findRoom().pipe(Effect.orDie);
         return yield* Option.match(existing, {
           onNone: () => new RoomNotFound(),
           onSome: ({ title }) => Effect.succeed(title),

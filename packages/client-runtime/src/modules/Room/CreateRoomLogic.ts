@@ -2,15 +2,13 @@ import { RoomId } from '@bidroom/contracts/modules/Room';
 import { Command, Component, Head, UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
-import { RequestError } from '#internal/AppRpcClient.ts';
-
-import { CreateRoom } from './Room.ts';
+import { CreateRoom, CreateRoomError } from './Room.ts';
 
 export const CreateRoomMessage = UiSchema.TaggedEnum({
   UpdatedTitle: { value: Schema.String },
   SubmittedForm: {},
   SucceededCreateRoom: { roomId: RoomId },
-  FailedCreateRoom: { error: RequestError },
+  FailedCreateRoom: { error: CreateRoomError },
 });
 
 export const CreateRoomEvents = UiSchema.TaggedEnum({
@@ -20,8 +18,11 @@ export const CreateRoomEvents = UiSchema.TaggedEnum({
 const Submission = UiSchema.TaggedEnum({
   Idle: {},
   Saving: {},
-  Failed: { error: RequestError },
+  Failed: { error: CreateRoomError },
 });
+type Submission = typeof Submission.Type;
+
+export const isSubmitting = (submission: Submission) => submission._tag === 'Saving';
 
 const CreateRoomModel = Schema.Struct({ title: Schema.String, submission: Submission });
 
@@ -39,23 +40,26 @@ export const CreateRoomLogic = Component.define({
   message: CreateRoomMessage,
   events: CreateRoomEvents,
   restore: (model) =>
-    model.submission._tag === 'Saving' ? { ...model, submission: Submission.Idle() } : model,
+    isSubmitting(model.submission) ? { ...model, submission: Submission.Idle() } : model,
 }).logic({
   init: () => ({ title: '', submission: Submission.Idle() }),
   update: {
     UpdatedTitle: ($, { value }) =>
-      $.model.submission._tag === 'Saving'
+      isSubmitting($.model.submission)
         ? $.model
         : $.evolve({ title: () => value, submission: () => Submission.Idle() }),
     SubmittedForm: ($) => {
       const title = $.model.title.trim();
-      return title === '' || $.model.submission._tag === 'Saving'
-        ? $.model
-        : $.evolve({ submission: () => Submission.Saving() }).run(createRoom(title));
+      if (title === '' || isSubmitting($.model.submission)) {
+        return $.model;
+      }
+      return $.evolve({ submission: () => Submission.Saving() }).run(createRoom(title));
     },
     SucceededCreateRoom: ($, { roomId }) => $.emit(CreateRoomEvents.CreatedRoom({ roomId })),
     FailedCreateRoom: ($, { error }) =>
-      $.evolve({ submission: () => Submission.Failed({ error }) }),
+      isSubmitting($.model.submission)
+        ? $.evolve({ submission: () => Submission.Failed({ error }) })
+        : $.model,
   },
   head: () => [Head.title('New room')],
 });
