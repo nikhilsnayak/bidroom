@@ -54,7 +54,7 @@ describe('AuctionRoom', () => {
         const room = yield* startRoom;
         const view = yield* room.Create({ title, terms, host });
 
-        assert.strictEqual(view.status, 'Waiting');
+        assert.strictEqual(view.auction._tag, 'Waiting');
         assert.strictEqual(view.role._tag, 'Host');
         assert.deepStrictEqual(view.bidders, []);
         assert.strictEqual(view.terms.startingPrice, 100);

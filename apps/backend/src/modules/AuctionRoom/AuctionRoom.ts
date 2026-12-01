@@ -1,4 +1,5 @@
 import {
+  Auction,
   BidderId,
   BidderName,
   BidderNameTaken,
@@ -14,7 +15,7 @@ import {
 } from '@bidroom/contracts/modules/Room';
 import { SessionId } from '@bidroom/contracts/modules/Session';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Option, Schema, SubscriptionRef } from 'effect';
 import { Entity } from 'effect/cluster';
 import { Rpc } from 'effect/rpc';
 import { Migrator, SqlClient, SqlSchema } from 'effect/sql';
@@ -44,6 +45,12 @@ type StoredBidder = typeof StoredBidder.Type;
 const sameRoom = Schema.toEquivalence(StoredRoom);
 
 const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
+
+const termsOf = ({ startingPrice, minimumRaise, duration }: StoredRoom): RoomTerms => ({
+  startingPrice,
+  minimumRaise,
+  duration,
+});
 
 const roleOf = (
   room: StoredRoom,
@@ -95,61 +102,57 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
         sql`INSERT INTO bidder (session_id, name) VALUES (${session}, ${name})`,
     });
 
-    const requireRoom = findRoom().pipe(
-      Effect.flatMap(Option.match({ onNone: () => new RoomNotFound(), onSome: Effect.succeed })),
+    const load = Effect.all({ room: findRoom(), bidders: findBidders() }).pipe(
+      Effect.map(({ room, bidders }) => Option.map(room, (room) => ({ room, bidders }))),
     );
 
-    const viewFor = (room: StoredRoom, session: SessionId) =>
-      findBidders().pipe(
-        Effect.map((bidders): RoomView => ({
-          roomId,
-          status: 'Waiting',
-          title: room.title,
-          terms: {
-            startingPrice: room.startingPrice,
-            minimumRaise: room.minimumRaise,
-            duration: room.duration,
-          },
-          bidders: bidders.map(({ id, name }) => ({ id, name })),
-          role: roleOf(room, bidders, session),
-        })),
-      );
+    const initial = yield* Effect.orDie(load);
+    const state = yield* SubscriptionRef.make(initial);
+    const refresh = Effect.flatMap(load, (next) => SubscriptionRef.set(state, next));
+    const currentState = SubscriptionRef.get(state).pipe(
+      Effect.flatMap((current) => Effect.fromOption(current, () => new RoomNotFound())),
+    );
+
+    const viewFor = (session: SessionId) =>
+      Effect.map(currentState, ({ room, bidders }): RoomView => ({
+        roomId,
+        title: room.title,
+        terms: termsOf(room),
+        bidders: bidders.map(({ id, name }) => ({ id, name })),
+        role: roleOf(room, bidders, session),
+        auction: Auction.cases.Waiting.make({}),
+      }));
 
     return AuctionRoom.of({
       Create: Effect.fn('AuctionRoom.Create')(
         function* ({ payload: { title, terms, host } }) {
           const room = { title, ...terms, host };
-          const existing = yield* findRoom();
+          const existing = yield* SubscriptionRef.get(state);
           if (Option.isNone(existing)) {
             yield* insertRoom(room);
-          } else if (!sameRoom(existing.value, room)) {
+            yield* refresh;
+          } else if (!sameRoom(existing.value.room, room)) {
             return yield* new RoomIdTaken();
           }
-          return yield* viewFor(room, host);
+          return yield* viewFor(host);
         },
-        Effect.catchTag(['SqlError', 'SchemaError'], Effect.die),
+        Effect.catchTag(['SqlError', 'SchemaError', 'RoomNotFound'], Effect.die),
       ),
-      Get: Effect.fn('AuctionRoom.Get')(
-        function* ({ payload: { session } }) {
-          const room = yield* requireRoom;
-          return yield* viewFor(room, session);
-        },
-        Effect.catchTag(['SqlError', 'SchemaError'], Effect.die),
-      ),
+      Get: ({ payload: { session } }) => viewFor(session),
       Join: Effect.fn('AuctionRoom.Join')(
         function* ({ payload: { session, name } }) {
-          const room = yield* requireRoom;
+          const { room, bidders } = yield* currentState;
           if (room.host === session) {
             return yield* new HostCannotJoin();
           }
-          const bidders = yield* findBidders();
           if (!bidders.some((bidder) => bidder.session === session)) {
             if (bidders.some((bidder) => sameName(bidder.name, name))) {
               return yield* new BidderNameTaken();
             }
             yield* insertBidder({ session, name });
+            yield* refresh;
           }
-          return yield* viewFor(room, session);
+          return yield* viewFor(session);
         },
         Effect.catchTag(['SqlError', 'SchemaError'], Effect.die),
       ),
