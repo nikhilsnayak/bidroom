@@ -44,7 +44,7 @@ Browsers carry the session in a `__Host-` prefixed, HttpOnly, Secure, `SameSite=
 
 All three RPCs return `RoomView` with `roomId`, `status: 'Waiting'`, resolved `terms`, and `bidders`. The caller’s `role` is `Host`, `Guest`, or `Bidder`. The `Bidder` variant includes `bidderId`, which points to its entry in `bidders`.
 
-The Worker exposes `GET /session` to establish the session. The `Create` and `Join` RPCs return `SessionRequired` without one. `Get` works without a session and returns the Guest view.
+The web app calls the `Session.Ensure` RPC on start to establish the session. It issues a new session or renews the existing one. The `Create` and `Join` RPCs return `SessionRequired` without one. `Get` works without a session and returns the Guest view.
 
 ```ts
 interface Bidder {

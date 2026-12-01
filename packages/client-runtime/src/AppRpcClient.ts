@@ -1,5 +1,6 @@
 import { AppRpcs, AppRpcSerialization, rpcPath } from '@bidroom/contracts/AppRpcs';
 import { InternalServerError } from '@bidroom/contracts/InternalServerError';
+import { UnknownClient } from '@bidroom/contracts/modules/Session';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { RpcClient, RpcClientError } from 'effect/rpc';
 
@@ -18,7 +19,11 @@ export class AppRpcClient extends Context.Service<AppRpcClient>()(
     );
 }
 
-export const RequestError = Schema.Union([InternalServerError, RpcClientError.RpcClientError]);
+export const RequestError = Schema.Union([
+  InternalServerError,
+  UnknownClient,
+  RpcClientError.RpcClientError,
+]);
 export type RequestError = typeof RequestError.Type;
 
 export const requestTimeout = '10 seconds';
@@ -52,6 +57,9 @@ const isUnreachable = (error: RpcClientError.RpcClientError) =>
 export const requestErrorMessage = (error: RequestError) => {
   if (error._tag === 'InternalServerError') {
     return `Something went wrong on our side. Reference ${error.errorId}.`;
+  }
+  if (error._tag === 'UnknownClient') {
+    return "This app isn't allowed to reach the server.";
   }
   return isUnreachable(error)
     ? "Couldn't reach the server. Check your connection and try again."
