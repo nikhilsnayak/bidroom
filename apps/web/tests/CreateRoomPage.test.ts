@@ -7,7 +7,7 @@ import { Effect } from 'effect';
 import { CreateRoomPage } from '#modules/Room/CreateRoomPage.ts';
 
 describe('CreateRoomPage', () => {
-  it.effect('asks for the terms with a ₹1 raise and five minutes filled in', () =>
+  it.effect('asks for the terms with a ₹10 raise and five minutes filled in', () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(CreateRoomPage, {});
       s.expect(HtmlLocator.role('heading', { name: 'New room' }))
@@ -15,7 +15,7 @@ describe('CreateRoomPage', () => {
         .expect(HtmlLocator.label('Item'))
         .toHaveValue('')
         .expect(HtmlLocator.label('Minimum raise (₹)'))
-        .toHaveValue('1')
+        .toHaveValue('10')
         .expect(HtmlLocator.label('Bidding time (minutes)'))
         .toHaveValue('5')
         .expect(HtmlLocator.role('button', { name: 'Create room' }))

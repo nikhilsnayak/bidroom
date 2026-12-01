@@ -88,7 +88,7 @@ export const CreateRoomLogic = Component.define({
     isSubmitting(model.submission) ? { ...model, submission: Submission.Idle() } : model,
 }).logic({
   init: () => ({
-    form: RoomForm.init({ title: '', startingPrice: '', minimumRaise: '1', minutes: '5' }),
+    form: RoomForm.init({ title: '', startingPrice: '', minimumRaise: '10', minutes: '5' }),
     submission: Submission.Idle(),
   }),
   update: {

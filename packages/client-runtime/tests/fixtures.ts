@@ -9,7 +9,7 @@ export const waitingRoom = (role: RoomRole = RoomRole.cases.Host.make({})): Room
   title: 'Vintage lamp',
   terms: {
     startingPrice: Rupees.make(500),
-    minimumRaise: Rupees.make(1),
+    minimumRaise: Rupees.make(10),
     duration: Duration.minutes(5),
   },
   bidders: [],
