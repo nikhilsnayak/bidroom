@@ -15,9 +15,9 @@ import {
 } from '@bidroom/contracts/modules/Room';
 import { SessionId } from '@bidroom/contracts/modules/Session';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
-import { Effect, Option, Schema, SubscriptionRef } from 'effect';
+import { Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
 import { Entity } from 'effect/cluster';
-import { Rpc } from 'effect/rpc';
+import { Rpc, RpcSchema } from 'effect/rpc';
 import { Migrator, SqlClient, SqlSchema } from 'effect/sql';
 
 import { RoomMigrations } from './RoomMigrations.ts';
@@ -28,7 +28,10 @@ export const AuctionRoom = Entity.make('AuctionRoom', [
     success: RoomView,
     error: RoomIdTaken,
   }),
-  Rpc.make('Get', { payload: { session: SessionId }, success: RoomView, error: RoomNotFound }),
+  Rpc.make('Watch', {
+    payload: { session: SessionId },
+    success: RpcSchema.Stream(RoomView, RoomNotFound),
+  }),
   Rpc.make('Join', {
     payload: { session: SessionId, name: BidderName },
     success: RoomView,
@@ -45,6 +48,8 @@ type StoredBidder = typeof StoredBidder.Type;
 const sameRoom = Schema.toEquivalence(StoredRoom);
 
 const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
+
+const keepAlive = '25 seconds';
 
 const termsOf = ({ startingPrice, minimumRaise, duration }: StoredRoom): RoomTerms => ({
   startingPrice,
@@ -138,7 +143,13 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
         },
         Effect.catchTag(['SqlError', 'SchemaError', 'RoomNotFound'], Effect.die),
       ),
-      Get: ({ payload: { session } }) => viewFor(session),
+      Watch: ({ payload: { session } }) =>
+        Rpc.fork(
+          SubscriptionRef.changes(state).pipe(
+            Stream.switchMap(() => Stream.tick(keepAlive)),
+            Stream.mapEffect(() => viewFor(session)),
+          ),
+        ),
       Join: Effect.fn('AuctionRoom.Join')(
         function* ({ payload: { session, name } }) {
           const { room, bidders } = yield* currentState;

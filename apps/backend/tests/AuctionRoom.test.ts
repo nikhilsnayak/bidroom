@@ -4,13 +4,14 @@ import {
   RoomIdTaken,
   RoomNotFound,
   RoomTerms,
+  RoomView,
   Rupees,
 } from '@bidroom/contracts/modules/Room';
 import { SessionId } from '@bidroom/contracts/modules/Session';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
 import { SqliteClient } from '@effect/sql-sqlite-node';
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Layer } from 'effect';
+import { Duration, Effect, Layer, Option, Queue, Stream } from 'effect';
 import { Entity, ShardingConfig } from 'effect/cluster';
 import { SqlClient } from 'effect/sql';
 
@@ -33,6 +34,17 @@ const startRoom = Effect.gen(function* () {
   return yield* roomClient('r'.repeat(22));
 });
 
+type Room = Effect.Success<typeof startRoom>;
+
+const look = (room: Room, session: SessionId) =>
+  room.Watch({ session }).pipe(Stream.runHead, Effect.map(Option.getOrThrow));
+
+const watch = (room: Room, session: SessionId) =>
+  Stream.toQueue(room.Watch({ session }), { capacity: 'unbounded' });
+
+const awaitView = <E>(views: Queue.Dequeue<RoomView, E>, predicate: (view: RoomView) => boolean) =>
+  Queue.take(views).pipe(Effect.repeat({ until: predicate }));
+
 const RoomSqlite = Layer.effect(CloudflareCluster.DurableObjectSqlClient, SqlClient.SqlClient).pipe(
   Layer.provide(SqliteClient.layer({ filename: ':memory:' })),
 );
@@ -44,7 +56,7 @@ describe('AuctionRoom', () => {
     it.effect('has no room before Create', () =>
       Effect.gen(function* () {
         const room = yield* startRoom;
-        const error = yield* Effect.flip(room.Get({ session: host }));
+        const error = yield* Effect.flip(look(room, host));
         assert.instanceOf(error, RoomNotFound);
       }).pipe(Effect.provide(TestLayer)),
     );
@@ -67,7 +79,7 @@ describe('AuctionRoom', () => {
         yield* room.Create({ title, terms, host });
 
         const restarted = yield* startRoom;
-        const view = yield* restarted.Get({ session: host });
+        const view = yield* look(restarted, host);
 
         assert.strictEqual(view.title, 'Lamp');
         assert.isTrue(Duration.equals(view.terms.duration, Duration.minutes(5)));
@@ -123,7 +135,7 @@ describe('AuctionRoom', () => {
         const room = yield* startRoom;
         yield* room.Create({ title, terms, host });
 
-        const guest = yield* room.Get({ session: asha });
+        const guest = yield* look(room, asha);
         const joined = yield* room.Join({ session: asha, name: 'Asha' });
 
         assert.strictEqual(guest.role._tag, 'Guest');
@@ -142,7 +154,7 @@ describe('AuctionRoom', () => {
         yield* room.Join({ session: asha, name: 'Asha' });
         yield* room.Join({ session: ravi, name: 'Ravi' });
 
-        const view = yield* room.Get({ session: host });
+        const view = yield* look(room, host);
 
         assert.deepStrictEqual(
           view.bidders.map((bidder) => bidder.name),
@@ -194,6 +206,25 @@ describe('AuctionRoom', () => {
         const error = yield* Effect.flip(room.Join({ session: asha, name: 'Asha' }));
 
         assert.instanceOf(error, RoomNotFound);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+  });
+
+  describe('Watch', () => {
+    it.effect('sends each join to watchers', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        const views = yield* watch(room, host);
+        yield* awaitView(views, (view) => view.bidders.length === 0);
+
+        yield* room.Join({ session: asha, name: 'Asha' });
+        const view = yield* awaitView(views, (view) => view.bidders.length === 1);
+
+        assert.deepStrictEqual(
+          view.bidders.map((bidder) => bidder.name),
+          ['Asha'],
+        );
       }).pipe(Effect.provide(TestLayer)),
     );
   });

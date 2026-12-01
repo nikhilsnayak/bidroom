@@ -1,6 +1,6 @@
 import { RoomRpcs } from '@bidroom/contracts/modules/Room';
 import { CurrentSession } from '@bidroom/contracts/modules/Session';
-import { Effect } from 'effect';
+import { Effect, Stream } from 'effect';
 
 import { deliveryFailures } from '#internal/DeliveryFailure.ts';
 
@@ -11,17 +11,14 @@ export const RoomHandlersLayer = RoomRpcs.toLayer(
     const room = yield* AuctionRoom.client;
 
     return RoomRpcs.of({
+      'Room.Watch': ({ roomId }) =>
+        Stream.unwrap(
+          Effect.map(CurrentSession, (session) => room(roomId).Watch({ session })),
+        ).pipe(Stream.catchTag(deliveryFailures, Stream.die)),
       'Room.Create': Effect.fnUntraced(
         function* ({ roomId, title, terms }) {
           const host = yield* CurrentSession;
           return yield* room(roomId).Create({ title, terms, host });
-        },
-        Effect.catchTag(deliveryFailures, Effect.die),
-      ),
-      'Room.Get': Effect.fnUntraced(
-        function* ({ roomId }) {
-          const session = yield* CurrentSession;
-          return yield* room(roomId).Get({ session });
         },
         Effect.catchTag(deliveryFailures, Effect.die),
       ),
