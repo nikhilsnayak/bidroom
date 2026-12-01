@@ -2,7 +2,7 @@ import { RoomRpcs } from '@bidroom/contracts/modules/Room';
 import { CurrentSession } from '@bidroom/contracts/modules/Session';
 import { Effect } from 'effect';
 
-import { dieOnDeliveryFailure } from '#internal/DeliveryFailure.ts';
+import { deliveryFailures } from '#internal/DeliveryFailure.ts';
 
 import { AuctionRoom } from './AuctionRoom.ts';
 
@@ -11,18 +11,27 @@ export const RoomHandlersLayer = RoomRpcs.toLayer(
     const room = yield* AuctionRoom.client;
 
     return RoomRpcs.of({
-      'Room.Create': Effect.fnUntraced(function* ({ roomId, title, terms }) {
-        const host = yield* CurrentSession;
-        return yield* room(roomId).Create({ title, terms, host });
-      }, dieOnDeliveryFailure('Room.Create')),
-      'Room.Get': Effect.fnUntraced(function* ({ roomId }) {
-        const session = yield* CurrentSession;
-        return yield* room(roomId).Get({ session });
-      }, dieOnDeliveryFailure('Room.Get')),
-      'Room.Join': Effect.fnUntraced(function* ({ roomId, name }) {
-        const session = yield* CurrentSession;
-        return yield* room(roomId).Join({ session, name });
-      }, dieOnDeliveryFailure('Room.Join')),
+      'Room.Create': Effect.fnUntraced(
+        function* ({ roomId, title, terms }) {
+          const host = yield* CurrentSession;
+          return yield* room(roomId).Create({ title, terms, host });
+        },
+        Effect.catchTag(deliveryFailures, Effect.die),
+      ),
+      'Room.Get': Effect.fnUntraced(
+        function* ({ roomId }) {
+          const session = yield* CurrentSession;
+          return yield* room(roomId).Get({ session });
+        },
+        Effect.catchTag(deliveryFailures, Effect.die),
+      ),
+      'Room.Join': Effect.fnUntraced(
+        function* ({ roomId, name }) {
+          const session = yield* CurrentSession;
+          return yield* room(roomId).Join({ session, name });
+        },
+        Effect.catchTag(deliveryFailures, Effect.die),
+      ),
     });
   }),
 );
