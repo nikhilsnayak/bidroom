@@ -17,9 +17,11 @@
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
     "@bidroom/contracts": "workspace:*",
+    "@effect/platform-cloudflare": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",

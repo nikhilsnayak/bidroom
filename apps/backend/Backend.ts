@@ -1,8 +1,9 @@
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import { Effect } from 'effect';
-import { HttpRouter } from 'effect/http';
+import * as AlchemyCloudflareCluster from '@effect/platform-cloudflare/AlchemyCloudflareCluster';
+import { Effect, Layer } from 'effect';
 
-import { RpcLayer } from '#internal/Rpc.ts';
+import { HttpApp } from '#internal/Rpc.ts';
+import { AuctionRoom, AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
 
 export default class Backend extends Cloudflare.Worker<Backend>()(
   'Backend',
@@ -12,7 +13,10 @@ export default class Backend extends Cloudflare.Worker<Backend>()(
     dev: { port: 1337, strictPort: true },
   },
   Effect.gen(function* () {
-    const fetch = yield* HttpRouter.toHttpEffect(RpcLayer);
-    return { fetch };
+    const cluster = yield* AlchemyCloudflareCluster.make({
+      entities: [AuctionRoom],
+      layer: Layer.merge(AuctionRoomLayer, HttpApp.layer),
+    });
+    return { fetch: cluster.provide(Effect.flatten(HttpApp)) };
   }),
 ) {}

@@ -186,7 +186,13 @@ catalogs:
     '@alchemy.run/cloudflare':
       specifier: 2.0.0-beta.87
       version: 2.0.0-beta.87
+    '@effect/platform-cloudflare':
+      specifier: 4.1.6
+      version: 4.1.6
     '@effect/platform-node':
+      specifier: 4.1.6
+      version: 4.1.6
+    '@effect/sql-sqlite-node':
       specifier: 4.1.6
       version: 4.1.6
     '@effect/tsgo':
@@ -272,10 +278,16 @@ importers:
       '@bidroom/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@effect/platform-cloudflare':
+        specifier: 'catalog:'
+        version: 4.1.6(@alchemy.run/cloudflare@2.0.0-beta.87(@effect/platform-node@4.1.6(effect@4.1.6)(redis@6.4.0))(@types/node@26.6.10)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.10)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.1.6(effect@4.1.6)(redis@6.4.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.10)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.6)(ws@8.23.0))(effect@4.1.6)(typescript@7.0.2))(effect@4.1.6)
       effect:
         specifier: 'catalog:'
         version: 4.1.6
     devDependencies:
+      '@effect/sql-sqlite-node':
+        specifier: 'catalog:'
+        version: 4.1.6(effect@4.1.6)
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.1.6(effect@4.1.6)(vitest@5.1.1)
@@ -645,6 +657,15 @@ packages:
   '@dual-bundle/import-meta-resolve@4.2.1':
     resolution: {integrity: sha512-id+7YRUgoUX6CgV0DtuhirQWodeeA7Lf4i2x71JS/vtA5pRb/hIGWlw+G6MeXvsM+MXrz0VAydTGElX1rAfgPg==}
 
+  '@effect/platform-cloudflare@4.1.6':
+    resolution: {integrity: sha512-vwouM3mUTNvn8hKtsG5elZfh/eDFJ8E35hEqv5fOY7KjOarIllO6gh/CqlvJbuanjjfTrj5jYpD3MMij/+BQGw==}
+    peerDependencies:
+      '@alchemy.run/cloudflare': '>=2.0.0-beta.85 <3'
+      effect: ^4.1.6
+    peerDependenciesMeta:
+      '@alchemy.run/cloudflare':
+        optional: true
+
   '@effect/platform-node-shared@4.1.6':
     resolution: {integrity: sha512-RWKHX5TEZet2KC/NlBu5prBkZT30m6h8YTSWfJM0wIw0BNMkfEzCuH6N5HOw8mUudclWp5z1XTzsZ7xg0h+6Qw==}
     engines: {node: '>=22.19.0'}
@@ -660,6 +681,16 @@ packages:
 
   '@effect/sql-d1@4.1.6':
     resolution: {integrity: sha512-7nn84oHJNRYBHZN3hneKr2/Tpwh2UXfP5+Mg6x+MHZT7WkLVIW8/BY0U8XG33d1RmeuQ3U+wwV90g5tsi8JJYQ==}
+    peerDependencies:
+      effect: ^4.1.6
+
+  '@effect/sql-sqlite-do@4.1.7':
+    resolution: {integrity: sha512-V3UVSFU9Fkvb2eU4EnD0mAm5E9DwH7miuMxgBvHm2C5w23nSSw+GuBo7oQdJrzSBwX45l+O1L+MJlVgUW2jxgA==}
+    peerDependencies:
+      effect: ^4.1.7
+
+  '@effect/sql-sqlite-node@4.1.6':
+    resolution: {integrity: sha512-HS64cfwY5x5A+xMuePZiEkadCBGw6BYZkEfblU1JOnOBndxRrPdcmaEDGk1MHd5i0d7GqhxrPsbdTTZON08Y2Q==}
     peerDependencies:
       effect: ^4.1.6
 
@@ -2617,6 +2648,14 @@ snapshots:
 
   '@dual-bundle/import-meta-resolve@4.2.1': {}
 
+  '@effect/platform-cloudflare@4.1.6(@alchemy.run/cloudflare@2.0.0-beta.87(@effect/platform-node@4.1.6(effect@4.1.6)(redis@6.4.0))(@types/node@26.6.10)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.10)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.1.6(effect@4.1.6)(redis@6.4.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.10)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.6)(ws@8.23.0))(effect@4.1.6)(typescript@7.0.2))(effect@4.1.6)':
+    dependencies:
+      '@cloudflare/workers-types': 5.20261125.1
+      '@effect/sql-sqlite-do': 4.1.7(effect@4.1.6)
+      effect: 4.1.6
+    optionalDependencies:
+      '@alchemy.run/cloudflare': 2.0.0-beta.87(@effect/platform-node@4.1.6(effect@4.1.6)(redis@6.4.0))(@types/node@26.6.10)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.10)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.1.6(effect@4.1.6)(redis@6.4.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.10)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.6)(ws@8.23.0))(effect@4.1.6)(typescript@7.0.2)
+
   '@effect/platform-node-shared@4.1.6(effect@4.1.6)':
     dependencies:
       '@types/ws': 8.18.2
@@ -2639,6 +2678,14 @@ snapshots:
   '@effect/sql-d1@4.1.6(effect@4.1.6)':
     dependencies:
       '@cloudflare/workers-types': 5.20261125.1
+      effect: 4.1.6
+
+  '@effect/sql-sqlite-do@4.1.7(effect@4.1.6)':
+    dependencies:
+      effect: 4.1.6
+
+  '@effect/sql-sqlite-node@4.1.6(effect@4.1.6)':
+    dependencies:
       effect: 4.1.6
 
   '@effect/tsgo-darwin-arm64@0.73.7':
