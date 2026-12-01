@@ -1,0 +1,69 @@
+# The Bidroom auction
+
+A host creates a room, shares its link, and starts the auction when ready. Guests can watch, and bidders place bids on one item and see the current leader, next minimum bid, and time remaining. After closing, the same link shows the result and accepted bid history.
+
+## Room lifecycle
+
+| State             | What participants can do and see                                                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Waiting           | The host sets the item title, starting price, minimum raise, and duration. Guests can join and appear in the bidder list. The host can edit the terms, cancel, or press Start.                      |
+| Open              | Start fixes the deadline and locks the terms. Retrying Start preserves the original deadline. Guests can join, and bidders can bid until the cutoff. The auction continues if the host disconnects. |
+| Confirming result | At the deadline, bidding closes. Participants see “Bidding closed · Confirming result” while the room checks all bids recorded on time.                                                             |
+| Closed            | The room publishes one final result. The highest accepted bid wins. An empty history gives “Closed with no bids.”                                                                                   |
+| Cancelled         | The host cancelled before starting.                                                                                                                                                                 |
+
+## Glossary and rules
+
+**Room.** One auction for one item, identified by a room ID. A new item gets a new room and invite link.
+
+**Host, guest, and bidder.** The host creates the room, puts the item up for auction, and owns the host controls. A guest can watch through the invite link. Joining under a name makes a guest a bidder, eligible to bid once the auction opens. The host cannot bid.
+
+**Session.** One private session identifies one caller. Tabs that share the session cookie act as the same caller. Reopening the link restores the caller’s role while the session is available. Bidroom has no accounts or profiles. Cross-device identity recovery is deferred.
+
+**Bidder list.** Bidders appear in the list as soon as they join and keep their place across disconnects. Joining needs no ready signal. Each bidder has a public, room-scoped ID and a name. Names are unique per room after trimming surrounding spaces and ignoring case. A bidder can rename themselves until their first accepted bid and keeps the same ID.
+
+**Starting price and minimum raise.** Bids use whole rupees. The opening bid must meet the starting price. Later bids must meet the leading amount plus the host’s minimum raise, a positive whole-rupee amount that defaults to ₹1. With a ₹100 opening bid and ₹10 raise, ₹115 qualifies and sets the next minimum to ₹125.
+
+**Bid request.** One deliberate submission authorizes one exact amount and gets one bid ID. A retry with that ID returns its recorded decision, even after closing or after a higher bid. Reusing the ID with a changed amount fails. Raising the amount requires a fresh action. A new bid from the current leader is rejected. Accepted bids are final.
+
+**Recorded bid and accepted bid.** Recording establishes receipt and order. A bid qualifies for consideration only if the room durably records it strictly before the deadline. The room checks bids in recorded order, including when timestamps tie. If two bidders bid the same eligible amount, the first can be accepted and the second then falls below the new minimum. Validation can finish after the deadline. Late bids never extend it.
+
+**Room view.** Show committed price and leader changes live. Clients use the shared deadline for their countdown and refresh from authoritative room state on reconnect. Show accepted bids newest first with bidder name and amount to everyone with the link. Rejected attempts are visible only to the bidder.
+
+## Waiting-room contract
+
+Clients call Effect RPC at `/rpc` on the backend Worker in `apps/backend`. The Worker resolves the caller from the private session and calls an `AuctionRoom` entity. Each room ID addresses one entity backed by its own Durable Object SQLite. Establish the session before either write can commit so the client can retry using the same identity.
+
+Browsers carry the session in a `__Host-` prefixed, HttpOnly, Secure, `SameSite=Lax` cookie, accepted only from allowed web origins. The web app and backend are separate Workers, so hosted stages must put them on the same site. Native clients send the session as a bearer token in the `Authorization` header and keep it in secure storage, never in cookies. Both resolve to the same kind of session.
+
+| RPC      | Browser input        | Entity input                  | Domain errors                                       |
+| -------- | -------------------- | ----------------------------- | --------------------------------------------------- |
+| `Create` | `requestId`, `terms` | `sessionId`, resolved `terms` | `CreateRequestConflict`                             |
+| `Get`    | `roomId`             | Optional `sessionId`          | `RoomNotFound`                                      |
+| `Join`   | `roomId`, `name`     | `sessionId`, `name`           | `RoomNotFound`, `HostCannotJoin`, `BidderNameTaken` |
+
+All three RPCs return `RoomView` with `roomId`, `status: 'Waiting'`, resolved `terms`, and `bidders`. The caller’s `role` is `Host`, `Guest`, or `Bidder`. The `Bidder` variant includes `bidderId`, which points to its entry in `bidders`.
+
+The Worker exposes `GET /session` to establish the session. The `Create` and `Join` RPCs return `SessionRequired` without one. `Get` works without a session and returns the Guest view.
+
+```ts
+interface Bidder {
+  readonly id: BidderId;
+  readonly name: string;
+}
+```
+
+- **Create.** The browser assigns one request ID per deliberate creation and reuses it on retry. The Worker derives the room ID from the private session and request ID. The entity initializes the room once. Repeating the request with the same resolved terms returns the same room, and changed terms return `CreateRequestConflict`. Trim the title and require it to be non-empty. `startingPrice` and `minimumRaise` are positive whole-rupee amounts. Apply the ₹1 default for an omitted raise before comparing terms. `duration` is an Effect `Duration` in positive whole seconds, encoded as an ISO 8601 string such as `PT1M`.
+- **Read.** Anyone with the invite link can read the room terms and bidder list. The entity resolves the caller’s role from their session. Session IDs stay private.
+- **Join.** The entity assigns the bidder ID on the first successful join. For a new bidder, trim the name and check case-insensitive uniqueness. Check for existing membership before checking name availability. A repeat join returns the same bidder ID and current name, even if the newly submitted name is taken.
+
+## First milestone
+
+Run locally with `pnpm dev` and a text-only item. Keep the host session separate from the two bidder sessions.
+
+1. The host creates a room at ₹100 with a ₹10 minimum raise. Two guests follow the link, see the waiting room, and join as bidders.
+2. The host presses Start. Both bidders see the same deadline and submit ₹100.
+3. The room accepts the first recorded bid and privately rejects the other. Both browsers show the same leader and a ₹110 minimum. The public history contains one bid.
+4. The host disconnects. At expiry, the room finishes outstanding on-time decisions and declares the winner. Reopening the link shows the same result.
+
+Durability is expected throughout. Exercise retry and reconnect behavior through user actions. An optional item photo using R2 is a later learning exercise.

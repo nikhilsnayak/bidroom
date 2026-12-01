@@ -1,6 +1,6 @@
 # Bidroom
 
-A real-time auction platform built with Cloudflare, Alchemy, Vite+, and Effect.
+A real-time auction platform built with Cloudflare, Alchemy, Vite+, and Effect. See [the auction rules](docs/auction.md) and [decisions](docs/decisions).
 
 ## The stack
 
