@@ -3,8 +3,6 @@ import { Html, HtmlHead } from '@effect/ui/html';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
 
-import { TodoPage } from '#modules/Todo/TodoPage.ts';
-
 import { AppRoute, homeUrl } from './Routes.ts';
 import { colors, fonts, layout, radii, space, text } from './theme/tokens.stylex.ts';
 
@@ -34,19 +32,24 @@ export const App = Html.component({
           .attrs(stylex.attrs(styles.brand))
           .children(
             h.img.attr('src', '/favicon.png').attr('alt', '').attrs(stylex.attrs(styles.mark)),
-            h.span.attrs(stylex.attrs(styles.cave)).children('CAVE'),
-            h.span.attrs(stylex.attrs(styles.stack)).children('Stack'),
+            h.span.attrs(stylex.attrs(styles.wordmark)).children('Bidroom'),
           ),
       ),
       h.main.attrs(stylex.attrs(styles.main)).children(
         AppRoute.match(route, {
-          Todos: () => TodoPage(h, {}),
+          Home: () =>
+            h.section
+              .attrs(stylex.attrs(styles.page))
+              .children(
+                h.h1.attrs(stylex.attrs(styles.heading)).children('Bidroom'),
+                h.p.children('Real-time auctions, coming soon.'),
+              ),
           NotFound: () =>
             h.section
-              .attrs(stylex.attrs(styles.notFound))
+              .attrs(stylex.attrs(styles.page))
               .children(
                 h.h1.attrs(stylex.attrs(styles.heading)).children('Page not found'),
-                h.a.attr('href', homeUrl).children('Back to your todos'),
+                h.a.attr('href', homeUrl).children('Back to Bidroom'),
               ),
         }),
       ),
@@ -81,15 +84,10 @@ const styles = stylex.create({
     marginInlineEnd: space.xxs,
     borderRadius: radii.control,
   },
-  cave: {
+  wordmark: {
     fontSize: text.lead,
     fontWeight: 800,
     letterSpacing: '-0.02em',
-  },
-  stack: {
-    fontFamily: fonts.wordmark,
-    fontSize: text.lead,
-    fontStyle: 'italic',
   },
   main: {
     maxWidth: layout.column,
@@ -98,7 +96,7 @@ const styles = stylex.create({
     paddingTop: space.xl,
     paddingBottom: space.xxl,
   },
-  notFound: {
+  page: {
     display: 'grid',
     justifyItems: 'start',
     gap: space.sm,

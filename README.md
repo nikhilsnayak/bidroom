@@ -6,13 +6,12 @@ A real-time auction platform built with Cloudflare, Alchemy, Vite+, and Effect.
 
 | Tool                                      | Used for                                                                         |
 | ----------------------------------------- | -------------------------------------------------------------------------------- |
-| [Cloudflare](https://www.cloudflare.com/) | Workers for hosting, D1 for storage                                              |
+| [Cloudflare](https://www.cloudflare.com/) | Workers for hosting                                                              |
 | [Alchemy](https://alchemy.run/)           | Local development and deployment from [alchemy.run.ts](alchemy.run.ts)           |
 | [Vite+](https://viteplus.dev/)            | Formatting, linting, tests, and builds                                           |
 | [Effect](https://effect.website/)         | [Effect UI](https://ui.effect.website/) for the frontend, Effect RPC for the API |
-| [Drizzle](https://orm.drizzle.team/)      | Database schema, migrations, and queries                                         |
 
-The [web app](apps/web) and [backend](apps/backend) share the [API contracts](packages/contracts). The RPC client, queries, commands, and component logic live in [client-runtime](packages/client-runtime), so the web app only adds its views.
+The [web app](apps/web) and [backend](apps/backend) share the [API contracts](packages/contracts). The RPC client and shared client logic live in [client-runtime](packages/client-runtime).
 
 ## Local setup
 
