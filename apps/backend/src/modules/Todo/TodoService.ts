@@ -1,9 +1,4 @@
-import {
-  type Todo,
-  TodoId,
-  TodoNotFound,
-  type TodoStatus,
-} from '@cave-stack/contracts/modules/Todo';
+import { type Todo, TodoId, TodoNotFound, type TodoStatus } from '@bidroom/contracts/modules/Todo';
 import { desc, eq } from 'drizzle-orm';
 import { Context, DateTime, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
@@ -11,7 +6,7 @@ import { SecureRandom } from 'effect/crypto';
 import { DbService, dieOnDatabaseFailure, Todos } from '#db';
 
 export class TodoService extends Context.Service<TodoService>()(
-  '@cave-stack/backend/Todo/TodoService',
+  '@bidroom/backend/Todo/TodoService',
   {
     make: Effect.gen(function* () {
       const db = yield* DbService;

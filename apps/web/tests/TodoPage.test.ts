@@ -1,5 +1,5 @@
-import { RefetchTodos } from '@cave-stack/client-runtime/modules/Todo';
-import { InternalServerError } from '@cave-stack/contracts/InternalServerError';
+import { RefetchTodos } from '@bidroom/client-runtime/modules/Todo';
+import { InternalServerError } from '@bidroom/contracts/InternalServerError';
 import { Component } from '@effect/ui';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';

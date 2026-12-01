@@ -1,5 +1,5 @@
-import { AppRpcClient } from '@cave-stack/client-runtime/AppRpcClient';
-import { TodoLayer } from '@cave-stack/client-runtime/modules/Todo';
+import { AppRpcClient } from '@bidroom/client-runtime/AppRpcClient';
+import { TodoLayer } from '@bidroom/client-runtime/modules/Todo';
 import { Router } from '@effect/ui';
 import { DevTools } from '@effect/ui-devtools';
 import { BrowserHost, BrowserRouter } from '@effect/ui/html';

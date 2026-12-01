@@ -1,4 +1,4 @@
-import { AppRpcSerialization, AppRpcs, rpcPath } from '@cave-stack/contracts/AppRpcs';
+import { AppRpcSerialization, AppRpcs, rpcPath } from '@bidroom/contracts/AppRpcs';
 import { Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';

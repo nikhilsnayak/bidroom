@@ -70,7 +70,7 @@ const noNestedFunctionDeclaration = {
 };
 
 export default {
-  meta: { name: 'cave-stack' },
+  meta: { name: 'bidroom' },
   rules: {
     'no-inline-yield': noInlineYield,
     'no-nested-function-declaration': noNestedFunctionDeclaration,

@@ -1,4 +1,4 @@
-import { type TodoId, TodoStatus } from '@cave-stack/contracts/modules/Todo';
+import { type TodoId, TodoStatus } from '@bidroom/contracts/modules/Todo';
 import { desc, sql } from 'drizzle-orm';
 import { check, customType, index, snakeCase, text } from 'drizzle-orm/sqlite-core';
 import { DateTime } from 'effect';

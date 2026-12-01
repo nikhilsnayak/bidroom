@@ -1,5 +1,5 @@
-import { requestErrorMessage } from '@cave-stack/client-runtime/AppRpcClient';
-import { TodoItemLogic, TodoItemMessage } from '@cave-stack/client-runtime/modules/Todo';
+import { requestErrorMessage } from '@bidroom/client-runtime/AppRpcClient';
+import { TodoItemLogic, TodoItemMessage } from '@bidroom/client-runtime/modules/Todo';
 import { Button, Checkbox } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import * as stylex from '@stylexjs/stylex';

@@ -25,7 +25,7 @@ export const App = Html.component({
   subscriptions: ({ model }) => [
     Router.subscription(AppRoute, model, (route) => AppMessage.ChangedRoute({ route })),
   ],
-  head: () => [Head.titleTemplate((title) => `${title} · CAVE Stack`), HtmlHead.lang('en')],
+  head: () => [Head.titleTemplate((title) => `${title} · Bidroom`), HtmlHead.lang('en')],
   view: (h, route) =>
     h.div.attrs(stylex.attrs(styles.shell)).children(
       h.header.attrs(stylex.attrs(styles.header)).children(

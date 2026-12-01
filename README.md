@@ -1,11 +1,6 @@
-<h1>
-  <img src="apps/web/public/favicon.png" width="17%" alt="" />
-  <img src=".github/assets/cave-stack.png" width="80%" alt="CAVE Stack" />
-</h1>
+# Bidroom
 
-A TypeScript starter built with Cloudflare, Alchemy, Vite+, and Effect.
-
-[Use this template](https://github.com/nikhilsnayak/cave-stack/generate) · [Local setup](#local-setup) · [Deployment](#deployment)
+A real-time auction platform built with Cloudflare, Alchemy, Vite+, and Effect.
 
 ## The stack
 
@@ -17,19 +12,18 @@ A TypeScript starter built with Cloudflare, Alchemy, Vite+, and Effect.
 | [Effect](https://effect.website/)         | [Effect UI](https://ui.effect.website/) for the frontend, Effect RPC for the API |
 | [Drizzle](https://orm.drizzle.team/)      | Database schema, migrations, and queries                                         |
 
-The Todo example shows how the [web app](apps/web) and [backend](apps/backend) use the same [API contracts](packages/contracts). The RPC client, queries, commands, and component logic live in [client-runtime](packages/client-runtime), so the web app only adds its views.
+The [web app](apps/web) and [backend](apps/backend) share the [API contracts](packages/contracts). The RPC client, queries, commands, and component logic live in [client-runtime](packages/client-runtime), so the web app only adds its views.
 
 ## Local setup
 
-Create a repository from the template and clone it. Use the Node.js version in [.node-version](.node-version) and the pnpm version in [package.json](package.json).
+Use the Node.js version in [.node-version](.node-version) and the pnpm version in [package.json](package.json).
 
 ```sh
 pnpm install
-pnpm vendor:sync all
 pnpm dev
 ```
 
-Run the initial sync from a clean checkout. It commits the pinned Effect and Effect UI sources under `vendor/` for reference. On later runs, just use `pnpm dev`.
+The pinned Effect and Effect UI sources under `vendor/` are reference material. Run `pnpm vendor:sync all` from a clean checkout to update them.
 
 Open [localhost:5173](http://localhost:5173). The backend listens on port `1337`.
 

@@ -1,5 +1,5 @@
 {
-  "name": "@cave-stack/web",
+  "name": "@bidroom/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,8 +14,8 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@cave-stack/client-runtime": "workspace:*",
-    "@cave-stack/contracts": "workspace:*",
+    "@bidroom/client-runtime": "workspace:*",
+    "@bidroom/contracts": "workspace:*",
     "@effect/ui": "catalog:",
     "@effect/ui-kit": "catalog:",
     "@stylexjs/stylex": "catalog:",
@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
-    "@cave-stack/backend": "workspace:*",
+    "@bidroom/backend": "workspace:*",
     "@effect/ui-devtools": "catalog:",
     "@effect/vitest": "catalog:",
     "@stylexjs/unplugin": "catalog:",

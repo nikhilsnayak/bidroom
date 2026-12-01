@@ -1,5 +1,5 @@
-import { RpcDefectBoundary as RpcDefectBoundaryService } from '@cave-stack/contracts/AppRpcs';
-import { InternalServerError } from '@cave-stack/contracts/InternalServerError';
+import { RpcDefectBoundary as RpcDefectBoundaryService } from '@bidroom/contracts/AppRpcs';
+import { InternalServerError } from '@bidroom/contracts/InternalServerError';
 import { Cause, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 

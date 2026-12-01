@@ -1,5 +1,5 @@
 {
-  "name": "@cave-stack/client-runtime",
+  "name": "@bidroom/client-runtime",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,7 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@cave-stack/contracts": "workspace:*",
+    "@bidroom/contracts": "workspace:*",
     "@effect/ui": "catalog:",
     "effect": "catalog:"
   },

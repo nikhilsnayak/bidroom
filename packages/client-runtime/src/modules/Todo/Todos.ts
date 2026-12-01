@@ -1,9 +1,4 @@
-import {
-  Todo,
-  TodoCreateInput,
-  TodoKey,
-  TodoStatusInput,
-} from '@cave-stack/contracts/modules/Todo';
+import { Todo, TodoCreateInput, TodoKey, TodoStatusInput } from '@bidroom/contracts/modules/Todo';
 import { Command, Query } from '@effect/ui';
 import { Effect, Layer, Schema } from 'effect';
 

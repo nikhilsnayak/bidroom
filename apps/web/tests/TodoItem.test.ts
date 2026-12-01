@@ -1,5 +1,5 @@
-import { DeleteTodo, SetTodoStatus } from '@cave-stack/client-runtime/modules/Todo';
-import { InternalServerError } from '@cave-stack/contracts/InternalServerError';
+import { DeleteTodo, SetTodoStatus } from '@bidroom/client-runtime/modules/Todo';
+import { InternalServerError } from '@bidroom/contracts/InternalServerError';
 import { Checkbox } from '@effect/ui-kit';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { assert, describe, it } from '@effect/vitest';

@@ -4,7 +4,7 @@ import { InternalServerError } from '#internal/InternalServerError.ts';
 import { TodoRpcs } from '#modules/Todo/Rpcs.ts';
 
 export class RpcDefectBoundary extends RpcMiddleware.Service<RpcDefectBoundary>()(
-  '@cave-stack/contracts/RpcDefectBoundary',
+  '@bidroom/contracts/RpcDefectBoundary',
   { error: InternalServerError },
 ) {}
 

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import Backend from '@cave-stack/backend/Backend';
+import Backend from '@bidroom/backend/Backend';
 import * as Output from 'alchemy/Output';
 import { Effect } from 'effect';
 

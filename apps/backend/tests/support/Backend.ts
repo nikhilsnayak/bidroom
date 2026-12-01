@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { WorkerBundle } from '@alchemy.run/cloudflare/Workers/Sources/Rolldown';
 import { listSqlFiles, splitSqliteStatements } from '@alchemy.run/sql/SqlFile';
-import { AppRpcSerialization, AppRpcs, rpcPath } from '@cave-stack/contracts/AppRpcs';
+import { AppRpcSerialization, AppRpcs, rpcPath } from '@bidroom/contracts/AppRpcs';
 import * as NodeServices from '@effect/platform-node/NodeServices';
 import { Context, Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
@@ -18,7 +18,7 @@ const bundleWorker = WorkerBundle.pipe(
       main: fileURLToPath(new URL('../../Backend.ts', import.meta.url)),
       entry: { kind: 'effect', exports: {} },
       compatibility,
-      stack: { name: 'CaveStack', stage: 'test' },
+      stack: { name: 'Bidroom', stage: 'test' },
       extraOptions: undefined,
     }),
   ),
@@ -27,7 +27,7 @@ const bundleWorker = WorkerBundle.pipe(
 
 const migrate = Effect.fn(
   function* (runtime: Miniflare) {
-    const db = yield* Effect.promise(() => runtime.getD1Database('CaveStackDb'));
+    const db = yield* Effect.promise(() => runtime.getD1Database('BidroomDb'));
     const files = yield* listSqlFiles(fileURLToPath(new URL('../../migrations/', import.meta.url)));
     for (const file of files) {
       const statements = splitSqliteStatements(file.sql);
@@ -50,7 +50,7 @@ const makeClient = Effect.gen(function* () {
                 name: 'backend',
                 compatibilityDate: compatibility.date,
                 compatibilityFlags: compatibility.flags,
-                env: { CaveStackDb: { type: 'd1', id: 'cave-stack-db' } },
+                env: { BidroomDb: { type: 'd1', id: 'bidroom-db' } },
                 manifest: {
                   mainModule: bundle.files[0].path,
                   modules: Object.fromEntries(
@@ -82,6 +82,6 @@ const makeClient = Effect.gen(function* () {
 export class BackendClient extends Context.Service<
   BackendClient,
   Effect.Success<typeof makeClient>
->()('@cave-stack/backend/tests/BackendClient') {
+>()('@bidroom/backend/tests/BackendClient') {
   static readonly layer = Layer.effect(this, makeClient);
 }

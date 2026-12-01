@@ -1,4 +1,4 @@
-import { InternalServerError } from '@cave-stack/contracts/InternalServerError';
+import { InternalServerError } from '@bidroom/contracts/InternalServerError';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';

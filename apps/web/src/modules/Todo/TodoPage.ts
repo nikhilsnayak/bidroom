@@ -1,9 +1,9 @@
-import { requestErrorMessage } from '@cave-stack/client-runtime/AppRpcClient';
+import { requestErrorMessage } from '@bidroom/client-runtime/AppRpcClient';
 import {
   remainingTodos,
   TodoPageLogic,
   TodoPageMessage,
-} from '@cave-stack/client-runtime/modules/Todo';
+} from '@bidroom/client-runtime/modules/Todo';
 import { Button } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import * as stylex from '@stylexjs/stylex';

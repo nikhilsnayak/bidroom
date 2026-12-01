@@ -1,10 +1,10 @@
-import { AppRpcs, AppRpcSerialization, rpcPath } from '@cave-stack/contracts/AppRpcs';
-import { InternalServerError } from '@cave-stack/contracts/InternalServerError';
+import { AppRpcs, AppRpcSerialization, rpcPath } from '@bidroom/contracts/AppRpcs';
+import { InternalServerError } from '@bidroom/contracts/InternalServerError';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { RpcClient, RpcClientError } from 'effect/rpc';
 
 export class AppRpcClient extends Context.Service<AppRpcClient>()(
-  '@cave-stack/client-runtime/AppRpcClient',
+  '@bidroom/client-runtime/AppRpcClient',
   { make: RpcClient.make(AppRpcs) },
 ) {
   static readonly layer = Layer.effect(this, this.make);

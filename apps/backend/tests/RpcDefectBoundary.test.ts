@@ -1,4 +1,4 @@
-import { RpcDefectBoundary } from '@cave-stack/contracts/AppRpcs';
+import { RpcDefectBoundary } from '@bidroom/contracts/AppRpcs';
 import { assert, it } from '@effect/vitest';
 import { Effect, Layer, Logger, Schema } from 'effect';
 import { SecureRandom } from 'effect/crypto';

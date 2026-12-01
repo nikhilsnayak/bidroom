@@ -1,18 +1,18 @@
 {
-  "name": "@cave-stack/root",
+  "name": "@bidroom/root",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "prepare": "vp config && effect-tsgo patch --typescript --oxlint --tsrs",
-    "ready": "vp check --deny-warnings && pnpm --filter @cave-stack/backend db:check && vp run -r test && vp run -r build",
+    "ready": "vp check --deny-warnings && pnpm --filter @bidroom/backend db:check && vp run -r test && vp run -r build",
     "vendor:sync": "node scripts/sync-vendor.ts",
     "dev": "alchemy dev --stage development",
     "deploy": "alchemy deploy --stage production"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
-    "@cave-stack/oxlint-plugin": "workspace:*",
+    "@bidroom/oxlint-plugin": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@effect/tsgo": "catalog:",
     "@types/node": "catalog:",

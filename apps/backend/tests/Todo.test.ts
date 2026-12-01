@@ -1,4 +1,4 @@
-import { TodoId } from '@cave-stack/contracts/modules/Todo';
+import { TodoId } from '@bidroom/contracts/modules/Todo';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
