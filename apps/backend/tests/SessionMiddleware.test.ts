@@ -92,32 +92,50 @@ describe('SessionMiddleware', () => {
   );
 });
 
-describe('Room.Create', () => {
+describe('Waiting room over HTTP', () => {
   const roomId = 'c'.repeat(22);
+  const room = { title: 'Lamp', terms: { startingPrice: 100, minimumRaise: 10, duration: 'PT5M' } };
 
-  it.effect('makes the caller the host and accepts their retry', () =>
+  const signIn = Effect.gen(function* () {
+    const { setCookie } = yield* callGet({ origin: webOrigin });
+    return { origin: webOrigin, cookie: `${sessionCookieName}=${sessionFrom(setCookie)}` };
+  });
+
+  const roleIn = (body: string) => /"role":\{"_tag":"(\w+)"/.exec(body)?.[1];
+
+  it.effect('lets the host retry Create and rejects the room ID from anyone else', () =>
     Effect.gen(function* () {
-      const first = yield* callRpc('Room.Create', { roomId, title: 'Lamp' }, { origin: webOrigin });
-      const cookie = `${sessionCookieName}=${sessionFrom(first.setCookie)}`;
-      const retry = yield* callRpc(
-        'Room.Create',
-        { roomId, title: 'Lamp' },
-        { origin: webOrigin, cookie },
-      );
-      const read = yield* callRpc('Room.Get', { roomId }, { origin: webOrigin, cookie });
+      const host = yield* signIn;
+      const first = yield* callRpc('Room.Create', { roomId, ...room }, host);
+      const retry = yield* callRpc('Room.Create', { roomId, ...room }, host);
+      const stranger = yield* signIn;
+      const other = yield* callRpc('Room.Create', { roomId, ...room }, stranger);
 
-      assert.include(first.body, '"Success"');
-      assert.include(retry.body, '"Success"');
-      assert.include(read.body, 'Lamp');
+      assert.strictEqual(roleIn(first.body), 'Host');
+      assert.strictEqual(roleIn(retry.body), 'Host');
+      assert.include(other.body, 'RoomIdTaken');
     }).pipe(Effect.provide(TestLayer)),
   );
 
-  it.effect('rejects the same room ID from another session', () =>
+  it.effect('shows each caller their own role as two guests join', () =>
     Effect.gen(function* () {
-      yield* callRpc('Room.Create', { roomId, title: 'Lamp' }, { origin: webOrigin });
-      const other = yield* callRpc('Room.Create', { roomId, title: 'Lamp' }, { origin: webOrigin });
+      const host = yield* signIn;
+      const asha = yield* signIn;
+      const ravi = yield* signIn;
+      yield* callRpc('Room.Create', { roomId, ...room }, host);
 
-      assert.include(other.body, 'RoomIdTaken');
+      const guest = yield* callRpc('Room.Get', { roomId }, asha);
+      yield* callRpc('Room.Join', { roomId, name: 'Asha' }, asha);
+      yield* callRpc('Room.Join', { roomId, name: 'Ravi' }, ravi);
+      const seenByHost = yield* callRpc('Room.Get', { roomId }, host);
+      const seenByAsha = yield* callRpc('Room.Get', { roomId }, asha);
+
+      assert.strictEqual(roleIn(guest.body), 'Guest');
+      assert.strictEqual(roleIn(seenByHost.body), 'Host');
+      assert.strictEqual(roleIn(seenByAsha.body), 'Bidder');
+      assert.include(seenByHost.body, '"name":"Asha"');
+      assert.include(seenByHost.body, '"name":"Ravi"');
+      assert.notInclude(seenByHost.body, asha.cookie.slice(sessionCookieName.length + 1));
     }).pipe(Effect.provide(TestLayer)),
   );
 });

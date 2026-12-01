@@ -3,17 +3,20 @@ import {
   CreateRoomLogic,
   CreateRoomMessage,
   isSubmitting,
+  RoomForm,
 } from '@bidroom/client-runtime/modules/Room';
-import { Button, Field, Form, Input } from '@effect/ui-kit';
+import { Button, Form } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import * as stylex from '@stylexjs/stylex';
 
+import { TextField } from '#internal/forms/TextField.ts';
 import { button, field } from '#internal/theme/controls.ts';
 import { space, text } from '#internal/theme/tokens.stylex.ts';
 
 export const CreateRoomPage = Html.component(CreateRoomLogic).make({
   view: (h, model) => {
     const saving = isSubmitting(model.submission);
+    const { fields } = RoomForm.validate(model.form);
     return h.section.attrs(stylex.attrs(styles.page)).children(
       h.h1.attrs(stylex.attrs(styles.heading)).children('New room'),
       Form(h, {
@@ -23,37 +26,49 @@ export const CreateRoomPage = Html.component(CreateRoomLogic).make({
             .root(h.form)
             .attrs(stylex.attrs(styles.form))
             .children(
-              Field(h, {
-                view: (titleField) =>
-                  titleField
-                    .root(h.div)
-                    .attrs(stylex.attrs(styles.field))
-                    .children(
-                      titleField.label(h.label).attrs(stylex.attrs(field.label)).children('Item'),
-                      Input(h, {
-                        element: titleField
-                          .control(h.input)
-                          .attr('autocomplete', 'off')
-                          .attr('placeholder', 'What are you auctioning?')
-                          .attr('readonly', saving ? '' : undefined)
-                          .attrs(stylex.attrs(field.control)),
-                        props: { value: model.title },
-                        onUpdate: ({ value }) => CreateRoomMessage.UpdatedTitle({ value }),
-                      }),
-                    ),
+              h.div.attrs(stylex.attrs(styles.wide)).children(
+                TextField(h, {
+                  key: 'title',
+                  label: 'Item',
+                  state: fields.title,
+                  readonly: saving,
+                  placeholder: 'What are you auctioning?',
+                  onUpdate: (value) => CreateRoomMessage.UpdatedField({ field: 'title', value }),
+                }),
+              ),
+              TextField(h, {
+                key: 'startingPrice',
+                label: 'Starting price (₹)',
+                state: fields.startingPrice,
+                readonly: saving,
+                inputMode: 'numeric',
+                onUpdate: (value) =>
+                  CreateRoomMessage.UpdatedField({ field: 'startingPrice', value }),
               }),
-              Button(h, {
-                props: { type: 'submit', disabled: saving, focusableWhenDisabled: true },
-              })
-                .attrs(
-                  stylex.attrs(
-                    button.base,
-                    button.primary,
-                    styles.submit,
-                    saving && button.disabled,
-                  ),
-                )
-                .children(saving ? 'Creating…' : 'Create room'),
+              TextField(h, {
+                key: 'minimumRaise',
+                label: 'Minimum raise (₹)',
+                state: fields.minimumRaise,
+                readonly: saving,
+                inputMode: 'numeric',
+                onUpdate: (value) =>
+                  CreateRoomMessage.UpdatedField({ field: 'minimumRaise', value }),
+              }),
+              TextField(h, {
+                key: 'minutes',
+                label: 'Bidding time (minutes)',
+                state: fields.minutes,
+                readonly: saving,
+                inputMode: 'numeric',
+                onUpdate: (value) => CreateRoomMessage.UpdatedField({ field: 'minutes', value }),
+              }),
+              h.div.attrs(stylex.attrs(styles.wide)).children(
+                Button(h, {
+                  props: { type: 'submit', disabled: saving, focusableWhenDisabled: true },
+                })
+                  .attrs(stylex.attrs(button.base, button.primary, saving && button.disabled))
+                  .children(saving ? 'Creating…' : 'Create room'),
+              ),
             ),
       }),
       model.submission._tag === 'Failed' &&
@@ -70,10 +85,8 @@ const styles = stylex.create({
   heading: { fontSize: text.display, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.04em' },
   form: {
     display: 'grid',
-    gridTemplateColumns: '1fr auto',
-    alignItems: 'start',
-    columnGap: space.sm,
+    gridTemplateColumns: 'repeat(auto-fit, minmax(10rem, 1fr))',
+    gap: space.md,
   },
-  field: { display: 'grid', gap: space.xxs },
-  submit: { marginTop: '1.4rem' },
+  wide: { gridColumn: '1 / -1' },
 });

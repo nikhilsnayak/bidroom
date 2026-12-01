@@ -1,6 +1,6 @@
 import { AppRpcs, RpcDefectBoundary } from '@bidroom/contracts/AppRpcs';
 import { InternalServerError } from '@bidroom/contracts/InternalServerError';
-import { RoomId, RoomIdTaken, RoomRpcs } from '@bidroom/contracts/modules/Room';
+import { RoomId, RoomIdTaken, RoomRpcs, RoomView } from '@bidroom/contracts/modules/Room';
 import { CurrentSession, SessionId, SessionMiddleware } from '@bidroom/contracts/modules/Session';
 import { Renderer } from '@effect/ui';
 import { TestQuery } from '@effect/ui/testing';
@@ -13,14 +13,17 @@ import { TestClock } from 'effect/testing';
 import { AppRpcClient } from '#internal/AppRpcClient.ts';
 import { CreateRoom } from '#modules/Room/Room.ts';
 
+import { waitingRoom } from './fixtures.ts';
+
 const sessionId = SessionId.make('s'.repeat(43));
 const errorId = '0193a1b2-0000-7000-8000-0000000000ff';
 
-const serverLayer = (create: (roomId: RoomId) => Effect.Effect<void, RoomIdTaken>) =>
+const serverLayer = (create: (roomId: RoomId) => Effect.Effect<RoomView, RoomIdTaken>) =>
   Layer.mergeAll(
     RoomRpcs.toLayer({
       'Room.Create': ({ roomId }) => create(roomId),
       'Room.Get': () => Effect.die('unused'),
+      'Room.Join': () => Effect.die('unused'),
     }),
     Layer.succeed(
       SessionMiddleware,
@@ -36,10 +39,10 @@ const serverLayer = (create: (roomId: RoomId) => Effect.Effect<void, RoomIdTaken
     ),
   );
 
-const createRoom = (create: (roomId: RoomId) => Effect.Effect<void, RoomIdTaken>) =>
+const createRoom = (create: (roomId: RoomId) => Effect.Effect<RoomView, RoomIdTaken>) =>
   Effect.gen(function* () {
     const run = yield* CreateRoom;
-    return yield* run({ title: 'Vintage lamp' });
+    return yield* run({ title: 'Vintage lamp', terms: waitingRoom().terms });
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
@@ -61,12 +64,14 @@ describe('CreateRoom', () => {
         createRoom((roomId) =>
           Effect.suspend(() => {
             attempts.push(roomId);
-            return attempts.length === 1 ? Effect.die('storage unavailable') : Effect.void;
+            return attempts.length === 1
+              ? Effect.die('storage unavailable')
+              : Effect.succeed({ ...waitingRoom(), roomId });
           }),
         ),
       );
       yield* TestClock.adjust('1 second');
-      const roomId = yield* Fiber.join(fiber);
+      const { roomId } = yield* Fiber.join(fiber);
 
       assert.strictEqual(attempts.length, 2);
       assert.strictEqual(attempts[0], roomId);

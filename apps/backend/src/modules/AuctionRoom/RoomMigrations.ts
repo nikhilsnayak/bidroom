@@ -4,6 +4,17 @@ import { Migrator, SqlClient } from 'effect/sql';
 export const RoomMigrations = Migrator.fromRecord({
   '0001_create_room': Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    yield* sql`CREATE TABLE room (title TEXT NOT NULL, host_session_id TEXT NOT NULL)`;
+    yield* sql`CREATE TABLE room (
+      title TEXT NOT NULL,
+      starting_price INTEGER NOT NULL,
+      minimum_raise INTEGER NOT NULL,
+      duration TEXT NOT NULL,
+      host_session_id TEXT NOT NULL
+    )`;
+    yield* sql`CREATE TABLE bidder (
+      id INTEGER PRIMARY KEY,
+      session_id TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL
+    )`;
   }),
 });

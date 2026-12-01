@@ -1,1 +1,18 @@
-export { RoomId, RoomIdTaken, RoomNotFound, RoomRpcs, RoomTitle } from './Room.ts';
+export {
+  AuctionDuration,
+  Bidder,
+  BidderId,
+  BidderName,
+  BidderNameTaken,
+  HostCannotJoin,
+  JoinRoomError,
+  RoomId,
+  RoomIdTaken,
+  RoomNotFound,
+  RoomRole,
+  RoomRpcs,
+  RoomTerms,
+  RoomTitle,
+  RoomView,
+  Rupees,
+} from './Room.ts';

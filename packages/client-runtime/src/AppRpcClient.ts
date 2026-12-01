@@ -1,7 +1,7 @@
 import { AppRpcs, AppRpcSerialization, rpcPath } from '@bidroom/contracts/AppRpcs';
 import { InternalServerError } from '@bidroom/contracts/InternalServerError';
 import { UnknownClient } from '@bidroom/contracts/modules/Session';
-import { Context, Effect, Layer, Schema } from 'effect';
+import { Context, Effect, Layer, Predicate, Schedule, Schema } from 'effect';
 import { RpcClient, RpcClientError } from 'effect/rpc';
 
 export class AppRpcClient extends Context.Service<AppRpcClient>()(
@@ -42,6 +42,9 @@ export const catchResponseDefects = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     ),
   );
 
+const isTransient = (error: unknown) =>
+  Predicate.isTagged(error, 'RpcClientError') || Predicate.isTagged(error, 'InternalServerError');
+
 export const withRequestPolicy = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(
     Effect.timeoutOrElse({
@@ -49,6 +52,12 @@ export const withRequestPolicy = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
       orElse: () => Effect.fail(clientFailure('The server did not answer in time.', null)),
     }),
     catchResponseDefects,
+    Effect.retry(($) =>
+      $(Schedule.exponential('250 millis')).pipe(
+        Schedule.upTo({ times: 3 }),
+        Schedule.while(({ input }) => isTransient(input)),
+      ),
+    ),
   );
 
 const isUnreachable = (error: RpcClientError.RpcClientError) =>

@@ -1,20 +1,36 @@
-import { RoomIdTaken, RoomNotFound } from '@bidroom/contracts/modules/Room';
+import {
+  BidderNameTaken,
+  HostCannotJoin,
+  RoomIdTaken,
+  RoomNotFound,
+  RoomTerms,
+  Rupees,
+} from '@bidroom/contracts/modules/Room';
 import { SessionId } from '@bidroom/contracts/modules/Session';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
 import { SqliteClient } from '@effect/sql-sqlite-node';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Layer } from 'effect';
+import { Duration, Effect, Layer } from 'effect';
 import { Entity, ShardingConfig } from 'effect/cluster';
 import { SqlClient } from 'effect/sql';
 
 import { AuctionRoom, AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
 
 const host = SessionId.make('h'.repeat(43));
-const otherHost = SessionId.make('o'.repeat(43));
+const asha = SessionId.make('a'.repeat(43));
+const ravi = SessionId.make('r'.repeat(43));
+
+const title = 'Lamp';
+
+const terms = RoomTerms.make({
+  startingPrice: Rupees.make(100),
+  minimumRaise: Rupees.make(10),
+  duration: Duration.minutes(5),
+});
 
 const startRoom = Effect.gen(function* () {
   const roomClient = yield* Entity.makeTestClient(AuctionRoom, AuctionRoomLayer);
-  return yield* roomClient('room-a');
+  return yield* roomClient('r'.repeat(22));
 });
 
 const RoomSqlite = Layer.effect(CloudflareCluster.DurableObjectSqlClient, SqlClient.SqlClient).pipe(
@@ -24,58 +40,161 @@ const RoomSqlite = Layer.effect(CloudflareCluster.DurableObjectSqlClient, SqlCli
 const TestLayer = Layer.mergeAll(RoomSqlite, ShardingConfig.layer());
 
 describe('AuctionRoom', () => {
-  it.effect('has no room before Create', () =>
-    Effect.gen(function* () {
-      const room = yield* startRoom;
-      const error = yield* Effect.flip(room.Get());
-      assert.instanceOf(error, RoomNotFound);
-    }).pipe(Effect.provide(TestLayer)),
-  );
+  describe('Create', () => {
+    it.effect('has no room before Create', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        const error = yield* Effect.flip(room.Get({ session: host }));
+        assert.instanceOf(error, RoomNotFound);
+      }).pipe(Effect.provide(TestLayer)),
+    );
 
-  it.effect('remembers the title after the room restarts', () =>
-    Effect.gen(function* () {
-      const room = yield* startRoom;
-      yield* room.Create({ title: 'Lamp', host });
+    it.effect('opens a waiting room with the host as the caller', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        const view = yield* room.Create({ title, terms, host });
 
-      const restarted = yield* startRoom;
-      const title = yield* restarted.Get();
+        assert.strictEqual(view.status, 'Waiting');
+        assert.strictEqual(view.role._tag, 'Host');
+        assert.deepStrictEqual(view.bidders, []);
+        assert.strictEqual(view.terms.startingPrice, 100);
+      }).pipe(Effect.provide(TestLayer)),
+    );
 
-      assert.strictEqual(title, 'Lamp');
-    }).pipe(Effect.provide(TestLayer)),
-  );
+    it.effect('remembers the title and terms after the room restarts', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
 
-  it.effect('accepts a repeated Create with the same terms', () =>
-    Effect.gen(function* () {
-      const room = yield* startRoom;
-      yield* room.Create({ title: 'Lamp', host });
-      yield* room.Create({ title: 'Lamp', host });
+        const restarted = yield* startRoom;
+        const view = yield* restarted.Get({ session: host });
 
-      const title = yield* room.Get();
+        assert.strictEqual(view.title, 'Lamp');
+        assert.isTrue(Duration.equals(view.terms.duration, Duration.minutes(5)));
+      }).pipe(Effect.provide(TestLayer)),
+    );
 
-      assert.strictEqual(title, 'Lamp');
-    }).pipe(Effect.provide(TestLayer)),
-  );
+    it.effect('accepts a repeated Create with the same title and terms', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        const view = yield* room.Create({ title, terms: { ...terms }, host });
 
-  it.effect('rejects a repeated Create with a different title', () =>
-    Effect.gen(function* () {
-      const room = yield* startRoom;
-      yield* room.Create({ title: 'Lamp', host });
-      const error = yield* Effect.flip(room.Create({ title: 'Chair', host }));
+        assert.strictEqual(view.role._tag, 'Host');
+      }).pipe(Effect.provide(TestLayer)),
+    );
 
-      const title = yield* room.Get();
+    it.effect('rejects a repeated Create with a different title', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        const error = yield* Effect.flip(room.Create({ title: 'Desk lamp', terms, host }));
 
-      assert.instanceOf(error, RoomIdTaken);
-      assert.strictEqual(title, 'Lamp');
-    }).pipe(Effect.provide(TestLayer)),
-  );
+        assert.instanceOf(error, RoomIdTaken);
+      }).pipe(Effect.provide(TestLayer)),
+    );
 
-  it.effect('rejects a repeated Create from another host', () =>
-    Effect.gen(function* () {
-      const room = yield* startRoom;
-      yield* room.Create({ title: 'Lamp', host });
-      const error = yield* Effect.flip(room.Create({ title: 'Lamp', host: otherHost }));
+    it.effect('rejects a repeated Create with different terms', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        const error = yield* Effect.flip(
+          room.Create({ title, terms: { ...terms, duration: Duration.minutes(10) }, host }),
+        );
 
-      assert.instanceOf(error, RoomIdTaken);
-    }).pipe(Effect.provide(TestLayer)),
-  );
+        assert.instanceOf(error, RoomIdTaken);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('rejects a repeated Create from another session', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        const error = yield* Effect.flip(room.Create({ title, terms, host: asha }));
+
+        assert.instanceOf(error, RoomIdTaken);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+  });
+
+  describe('Join', () => {
+    it.effect('shows a guest the room until they join', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+
+        const guest = yield* room.Get({ session: asha });
+        const joined = yield* room.Join({ session: asha, name: 'Asha' });
+
+        assert.strictEqual(guest.role._tag, 'Guest');
+        assert.deepStrictEqual(joined.role, { _tag: 'Bidder', bidderId: joined.bidders[0]!.id });
+        assert.deepStrictEqual(
+          joined.bidders.map((bidder) => bidder.name),
+          ['Asha'],
+        );
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('lists bidders in the order they joined', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        yield* room.Join({ session: asha, name: 'Asha' });
+        yield* room.Join({ session: ravi, name: 'Ravi' });
+
+        const view = yield* room.Get({ session: host });
+
+        assert.deepStrictEqual(
+          view.bidders.map((bidder) => bidder.name),
+          ['Asha', 'Ravi'],
+        );
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('rejects a name already taken, ignoring case', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        yield* room.Join({ session: asha, name: 'Asha' });
+
+        const error = yield* Effect.flip(room.Join({ session: ravi, name: 'ASHA' }));
+
+        assert.instanceOf(error, BidderNameTaken);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('returns the same bidder on a repeated join, even under a taken name', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        const first = yield* room.Join({ session: asha, name: 'Asha' });
+        yield* room.Join({ session: ravi, name: 'Ravi' });
+
+        const repeat = yield* room.Join({ session: asha, name: 'Ravi' });
+
+        assert.deepStrictEqual(repeat.role, first.role);
+        assert.lengthOf(repeat.bidders, 2);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('does not let the host join', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+
+        const error = yield* Effect.flip(room.Join({ session: host, name: 'Host' }));
+
+        assert.instanceOf(error, HostCannotJoin);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('cannot join a room that does not exist', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        const error = yield* Effect.flip(room.Join({ session: asha, name: 'Asha' }));
+
+        assert.instanceOf(error, RoomNotFound);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+  });
 });

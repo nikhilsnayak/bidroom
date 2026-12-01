@@ -11,11 +11,18 @@ export const RoomHandlersLayer = RoomRpcs.toLayer(
     const room = yield* AuctionRoom.client;
 
     return RoomRpcs.of({
-      'Room.Create': Effect.fnUntraced(function* ({ roomId, title }) {
+      'Room.Create': Effect.fnUntraced(function* ({ roomId, title, terms }) {
         const host = yield* CurrentSession;
-        yield* room(roomId).Create({ title, host });
+        return yield* room(roomId).Create({ title, terms, host });
       }, dieOnDeliveryFailure('Room.Create')),
-      'Room.Get': ({ roomId }) => room(roomId).Get().pipe(dieOnDeliveryFailure('Room.Get')),
+      'Room.Get': Effect.fnUntraced(function* ({ roomId }) {
+        const session = yield* CurrentSession;
+        return yield* room(roomId).Get({ session });
+      }, dieOnDeliveryFailure('Room.Get')),
+      'Room.Join': Effect.fnUntraced(function* ({ roomId, name }) {
+        const session = yield* CurrentSession;
+        return yield* room(roomId).Join({ session, name });
+      }, dieOnDeliveryFailure('Room.Join')),
     });
   }),
 );

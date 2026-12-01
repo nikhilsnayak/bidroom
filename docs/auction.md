@@ -4,13 +4,13 @@ A host creates a room, shares its link, and starts the auction when ready. Guest
 
 ## Room lifecycle
 
-| State             | What participants can do and see                                                                                                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Waiting           | The host sets the item title, starting price, minimum raise, and duration. Guests can join and appear in the bidder list. The host can edit the terms, cancel, or press Start.                      |
-| Open              | Start fixes the deadline and locks the terms. Retrying Start preserves the original deadline. Guests can join, and bidders can bid until the cutoff. The auction continues if the host disconnects. |
-| Confirming result | At the deadline, bidding closes. Participants see “Bidding closed · Confirming result” while the room checks all bids recorded on time.                                                             |
-| Closed            | The room publishes one final result. The highest accepted bid wins. An empty history gives “Closed with no bids.”                                                                                   |
-| Cancelled         | The host cancelled before starting.                                                                                                                                                                 |
+| State             | What participants can do and see                                                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Waiting           | The host sets the item title, starting price, minimum raise, and duration. Guests can join and appear in the bidder list. The host can edit the title and terms, cancel, or press Start.                      |
+| Open              | Start fixes the deadline and locks the title and terms. Retrying Start preserves the original deadline. Guests can join, and bidders can bid until the cutoff. The auction continues if the host disconnects. |
+| Confirming result | At the deadline, bidding closes. Participants see “Bidding closed · Confirming result” while the room checks all bids recorded on time.                                                                       |
+| Closed            | The room publishes one final result. The highest accepted bid wins. An empty history gives “Closed with no bids.”                                                                                             |
+| Cancelled         | The host cancelled before starting.                                                                                                                                                                           |
 
 ## Glossary and rules
 
@@ -36,13 +36,13 @@ Clients call Effect RPC at `/rpc` on the backend Worker in `apps/backend`. The W
 
 Browsers carry the session in a `__Host-` prefixed, HttpOnly, Secure, `SameSite=Lax` cookie, accepted only from allowed web origins. The web app and backend are separate Workers, so hosted stages must put them on the same site. Native clients send the session as a bearer token in the `Authorization` header and keep it in secure storage, never in cookies. Both resolve to the same kind of session.
 
-| RPC      | Browser input     | Entity input                  | Domain errors                                       |
-| -------- | ----------------- | ----------------------------- | --------------------------------------------------- |
-| `Create` | `roomId`, `terms` | `sessionId`, resolved `terms` | `RoomIdTaken`                                       |
-| `Get`    | `roomId`          | `sessionId`                   | `RoomNotFound`                                      |
-| `Join`   | `roomId`, `name`  | `sessionId`, `name`           | `RoomNotFound`, `HostCannotJoin`, `BidderNameTaken` |
+| RPC      | Browser input              | Entity input                  | Domain errors                                       |
+| -------- | -------------------------- | ----------------------------- | --------------------------------------------------- |
+| `Create` | `roomId`, `title`, `terms` | `sessionId`, `title`, `terms` | `RoomIdTaken`                                       |
+| `Get`    | `roomId`                   | `sessionId`                   | `RoomNotFound`                                      |
+| `Join`   | `roomId`, `name`           | `sessionId`, `name`           | `RoomNotFound`, `HostCannotJoin`, `BidderNameTaken` |
 
-All three RPCs return `RoomView` with `roomId`, `status: 'Waiting'`, resolved `terms`, and `bidders`. The caller’s `role` is `Host`, `Guest`, or `Bidder`. The `Bidder` variant includes `bidderId`, which points to its entry in `bidders`.
+All three RPCs return `RoomView` with `roomId`, `status: 'Waiting'`, `title`, `terms`, and `bidders`. The `terms` are the bidding rules: `startingPrice`, `minimumRaise`, and `duration`. The caller’s `role` is `Host`, `Guest`, or `Bidder`. The `Bidder` variant includes `bidderId`, which points to its entry in `bidders`.
 
 Session middleware runs on every RPC. It keeps a valid session or issues a new one, and renews the cookie on each response, so no RPC ever runs without a session and the client never manages one.
 
@@ -53,9 +53,9 @@ interface Bidder {
 }
 ```
 
-- **Create.** The client picks a random 128-bit room ID per deliberate creation and reuses it when retrying transient failures, so the room ID is the idempotency key. The entity initializes the room once. A repeat from the same session with the same resolved terms succeeds; anything else returns `RoomIdTaken`. A brand-new browser whose very first request loses its response retries under a new session, gets `RoomIdTaken` and leaves an orphan room; this is accepted. Trim the title and require it to be non-empty. `startingPrice` and `minimumRaise` are positive whole-rupee amounts. Apply the ₹1 default for an omitted raise before comparing terms. `duration` is an Effect `Duration` in positive whole seconds, encoded as an ISO 8601 string such as `PT1M`.
-- **Read.** Anyone with the invite link can read the room terms and bidder list. The entity resolves the caller’s role from their session. Session IDs stay private.
-- **Join.** The entity assigns the bidder ID on the first successful join. For a new bidder, trim the name and check case-insensitive uniqueness. Check for existing membership before checking name availability. A repeat join returns the same bidder ID and current name, even if the newly submitted name is taken.
+- **Create.** The client picks a random 128-bit room ID per deliberate creation and reuses it when retrying transient failures, so the room ID is the idempotency key. All three RPCs are safe to retry, so the client retries every transient failure. The entity initializes the room once. A repeat from the same session with the same title and terms succeeds; anything else returns `RoomIdTaken`. A brand-new browser whose very first request loses its response retries under a new session, gets `RoomIdTaken` and leaves an orphan room; this is accepted. The title must be trimmed and non-empty; the client trims it. `startingPrice` and `minimumRaise` are positive whole-rupee amounts, both required; the create form fills in a ₹1 raise. `duration` is an Effect `Duration` in positive whole seconds, encoded as an ISO 8601 string such as `PT1M`.
+- **Read.** Anyone with the invite link can read the title, terms, and bidder list. The entity resolves the caller’s role from their session. Session IDs stay private.
+- **Join.** The entity assigns the bidder ID on the first successful join. For a new bidder, the name must be trimmed and unique in the room, ignoring case; the client trims it. Check for existing membership before checking name availability. A repeat join returns the same bidder ID and current name, even if the newly submitted name is taken.
 
 ## First milestone
 
