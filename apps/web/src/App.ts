@@ -1,8 +1,8 @@
 import { RoomId } from '@bidroom/contracts/modules/Room';
-import { Command, Head, Router, UiSchema } from '@effect/ui';
-import { Html, HtmlHead } from '@effect/ui/html';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
+import { Command, Head, Router, UiSchema } from 'effect/ui';
+import { Html, HtmlHead } from 'effect/ui/html';
 
 import { CreateRoomPage } from '#modules/Room/CreateRoomPage.ts';
 import { RoomPage } from '#modules/Room/RoomPage.ts';

@@ -16,8 +16,6 @@
   "dependencies": {
     "@bidroom/client-runtime": "workspace:*",
     "@bidroom/contracts": "workspace:*",
-    "@effect/ui": "catalog:",
-    "@effect/ui-kit": "catalog:",
     "@stylexjs/stylex": "catalog:",
     "effect": "catalog:"
   },

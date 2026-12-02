@@ -1,11 +1,11 @@
 import { AppRpcClient } from '@bidroom/client-runtime/AppRpcClient';
 import { RoomLayer } from '@bidroom/client-runtime/modules/Room';
-import { Router } from '@effect/ui';
 import { DevTools } from '@effect/ui-devtools';
-import { BrowserHost, BrowserRouter } from '@effect/ui/html';
 import { Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { FetchHttpClient } from 'effect/http';
+import { Router } from 'effect/ui';
+import { BrowserHost, BrowserRouter } from 'effect/ui/html';
 
 import { App } from './App.ts';
 import { AppRoute } from './Routes.ts';

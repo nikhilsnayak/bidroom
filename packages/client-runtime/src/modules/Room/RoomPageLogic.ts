@@ -1,6 +1,6 @@
 import { BidderName, RoomId } from '@bidroom/contracts/modules/Room';
-import { Command, Component, Head, UiSchema, Validation } from '@effect/ui';
 import { Option, Schema } from 'effect';
+import { Command, Component, Head, UiSchema, Validation } from 'effect/ui';
 
 import { GetRoom, JoinRoom, JoinRoomFailure } from './Room.ts';
 

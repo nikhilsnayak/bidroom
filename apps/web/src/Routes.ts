@@ -1,5 +1,5 @@
 import { RoomId } from '@bidroom/contracts/modules/Room';
-import { Route } from '@effect/ui';
+import { Route } from 'effect/ui';
 
 export const AppRoute = Route.union({
   Home: Route.make('/'),

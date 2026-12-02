@@ -2,13 +2,13 @@ import { AppRpcs, RpcDefectBoundary } from '@bidroom/contracts/AppRpcs';
 import { InternalServerError } from '@bidroom/contracts/InternalServerError';
 import { RoomId, RoomIdTaken, RoomRpcs, RoomView } from '@bidroom/contracts/modules/Room';
 import { CurrentSession, SessionId, SessionMiddleware } from '@bidroom/contracts/modules/Session';
-import { Renderer } from '@effect/ui';
-import { TestQuery } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Fiber, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { RpcTest } from 'effect/rpc';
 import { TestClock } from 'effect/testing';
+import { Renderer } from 'effect/ui';
+import { TestQuery } from 'effect/ui/testing';
 
 import { AppRpcClient } from '#internal/AppRpcClient.ts';
 import { CreateRoom } from '#modules/Room/Room.ts';

@@ -1,6 +1,6 @@
 import { RoomId, RoomTerms, RoomTitle, Rupees } from '@bidroom/contracts/modules/Room';
-import { Command, Component, Head, UiSchema, Validation } from '@effect/ui';
 import { Duration, Option, Schema } from 'effect';
+import { Command, Component, Head, UiSchema, Validation } from 'effect/ui';
 
 import { CreateRoom, CreateRoomError } from './Room.ts';
 

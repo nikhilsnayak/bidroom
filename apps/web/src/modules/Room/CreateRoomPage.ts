@@ -5,9 +5,9 @@ import {
   isSubmitting,
   RoomForm,
 } from '@bidroom/client-runtime/modules/Room';
-import { Button, Form } from '@effect/ui-kit';
-import { Html } from '@effect/ui/html';
 import * as stylex from '@stylexjs/stylex';
+import { Html } from 'effect/ui/html';
+import { Button, Form } from 'effect/ui/kit';
 
 import { TextField } from '#internal/forms/TextField.ts';
 import { button, field } from '#internal/theme/controls.ts';

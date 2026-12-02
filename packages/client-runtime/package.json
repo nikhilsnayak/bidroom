@@ -17,7 +17,6 @@
   },
   "dependencies": {
     "@bidroom/contracts": "workspace:*",
-    "@effect/ui": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

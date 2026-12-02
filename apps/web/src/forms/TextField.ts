@@ -1,7 +1,7 @@
-import { Validation } from '@effect/ui';
-import { Field, fieldValidationProps, Input } from '@effect/ui-kit';
-import { Html } from '@effect/ui/html';
 import * as stylex from '@stylexjs/stylex';
+import { Validation } from 'effect/ui';
+import { Html } from 'effect/ui/html';
+import { Field, fieldValidationProps, Input } from 'effect/ui/kit';
 
 import { field } from '#internal/theme/controls.ts';
 import { space } from '#internal/theme/tokens.stylex.ts';

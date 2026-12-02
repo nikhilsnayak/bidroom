@@ -1,8 +1,8 @@
 import { BidderId, RoomId, RoomRole, RoomView, Rupees } from '@bidroom/contracts/modules/Room';
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
-import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
+import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
+import { Locator } from 'effect/ui/testing';
 
 import { RoomPage } from '#modules/Room/RoomPage.ts';
 

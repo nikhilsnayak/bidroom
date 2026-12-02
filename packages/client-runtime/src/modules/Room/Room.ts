@@ -8,9 +8,9 @@ import {
   RoomTitle,
   RoomView,
 } from '@bidroom/contracts/modules/Room';
-import { Command, Query } from '@effect/ui';
 import { Effect, Layer, Schema } from 'effect';
 import { SecureRandom } from 'effect/crypto';
+import { Command, Query } from 'effect/ui';
 
 import {
   AppRpcClient,
