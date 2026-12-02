@@ -1,5 +1,4 @@
 import { AppRpcClient } from '@bidroom/client-runtime/AppRpcClient';
-import { RoomLayer } from '@bidroom/client-runtime/modules/Room';
 import { Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { FetchHttpClient } from 'effect/http';
@@ -12,9 +11,10 @@ import { AppRoute } from './Routes.ts';
 import './Global.css';
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL ?? 'http://localhost:1337';
-const AppLayer = RoomLayer.pipe(
-  Layer.provide(SecureRandom.layerWebCrypto),
-  Layer.provide(AppRpcClient.layerHttp(backendUrl)),
+const PlatformLayer = Layer.mergeAll(
+  SecureRandom.layerWebCrypto,
+  AppRpcClient.layerHttp(backendUrl),
+).pipe(
   Layer.provide(FetchHttpClient.layer),
   Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { credentials: 'include' })),
 );
@@ -25,7 +25,7 @@ if (!root) {
 }
 const Main = BrowserHost.mount(App, Router.props(AppRoute), root).pipe(
   Layer.provide(BrowserRouter.layer({ routes: AppRoute })),
-  Layer.provide(AppLayer),
+  Layer.provide(PlatformLayer),
 );
 
 Layer.launch(Main).pipe(Effect.runFork);

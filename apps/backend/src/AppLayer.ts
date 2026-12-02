@@ -1,13 +1,18 @@
-import { AppRpcSerialization, rpcPath } from '@bidroom/contracts/AppRpcs';
+import { AppRpcSerialization, AppRpcs, rpcPath } from '@bidroom/contracts/AppRpcs';
 import { Context, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
 import { RpcServer } from 'effect/rpc';
 
-import { webOrigins } from '#modules/Session/SessionMiddleware.ts';
+import { HealthRoute } from '#lib/http/HealthRoute.ts';
+import { RpcDefectBoundaryMiddlewareLayer } from '#lib/rpc/RpcDefectBoundary.ts';
+import { AuctionHandlersLayer } from '#modules/Auction/Handlers.ts';
+import { SessionMiddlewareLayer, webOrigins } from '#modules/Session/SessionMiddleware.ts';
 
-import { HealthRoute } from './HealthRoute.ts';
-import { RpcLayer } from './Rpc.ts';
+const RpcLayer = RpcServer.layer(AppRpcs).pipe(
+  Layer.provide(AuctionHandlersLayer),
+  Layer.provide([SessionMiddlewareLayer, RpcDefectBoundaryMiddlewareLayer]),
+);
 
 const CorsLayer = HttpRouter.cors({
   allowedOrigins: webOrigins,

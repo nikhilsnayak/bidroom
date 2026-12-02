@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#internal/*": "./src/*",
+    "#lib/*": "./src/lib/*",
     "#modules/*": "./src/modules/*"
   },
   "exports": {

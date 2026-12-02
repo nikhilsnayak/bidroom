@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#internal/*": "./src/*",
-    "#modules/*": "./src/modules/*"
+    "#components/*": "./src/components/*",
+    "#modules/*": "./src/modules/*",
+    "#theme/*": "./src/theme/*"
   },
   "scripts": {
     "dev": "vp dev",

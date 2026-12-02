@@ -1,9 +1,9 @@
 import { RpcSerialization } from 'effect/rpc';
 
-import { RpcDefectBoundaryMiddleware } from '#internal/RpcMiddleware.ts';
-import { RoomRpcs } from '#modules/Room/Room.ts';
+import { RpcDefectBoundaryMiddleware } from '#lib/Middleware.ts';
+import { AuctionRpcs } from '#modules/Auction/Rpcs.ts';
 
-export const AppRpcs = RoomRpcs.middleware(RpcDefectBoundaryMiddleware);
+export const AppRpcs = AuctionRpcs.middleware(RpcDefectBoundaryMiddleware);
 
 export const rpcPath = '/rpc';
 export const AppRpcSerialization = RpcSerialization.layerNdjson;

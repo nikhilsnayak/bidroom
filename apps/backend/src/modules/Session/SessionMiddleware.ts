@@ -1,9 +1,6 @@
-import {
-  CurrentSession,
-  SessionId,
-  SessionMiddleware,
-  UnknownClient,
-} from '@bidroom/contracts/modules/Session';
+import { UnknownClient } from '@bidroom/contracts/modules/Session/Errors';
+import { CurrentSession, SessionMiddleware } from '@bidroom/contracts/modules/Session/Middleware';
+import { SessionId } from '@bidroom/contracts/modules/Session/Schemas';
 import { Duration, Effect, Layer, Option, Schema } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpEffect, HttpServerRequest, HttpServerResponse } from 'effect/http';

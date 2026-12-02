@@ -1,18 +1,18 @@
-import { RoomId } from '@bidroom/contracts/modules/Room';
+import { AuctionId } from '@bidroom/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
 import { Command, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlHead } from 'effect/ui/html';
 
-import { CreateRoomPage } from '#modules/Room/CreateRoomPage.ts';
-import { RoomPage } from '#modules/Room/RoomPage.ts';
+import { AuctionPage } from '#modules/Auction/AuctionPage.ts';
+import { CreateAuctionPage } from '#modules/Auction/CreateAuctionPage.ts';
+import { colors, fonts, layout, radii, space, text } from '#theme/tokens.stylex.ts';
 
 import { AppRoute } from './Routes.ts';
-import { colors, fonts, layout, radii, space, text } from './theme/tokens.stylex.ts';
 
 export const AppMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AppRoute },
-  CreatedRoom: { roomId: RoomId },
+  CreatedAuction: { auctionId: AuctionId },
 });
 
 const AppNavigation = Router.navigable(AppRoute);
@@ -26,8 +26,8 @@ export const App = Html.component({
   init: ({ props }) => props.route,
   update: {
     ChangedRoute: (_, { route }) => route,
-    CreatedRoom: ($, { roomId }) =>
-      $.run(AppNavigation.Room.push({ params: { roomId } }).pipe(Command.asNoop)),
+    CreatedAuction: ($, { auctionId }) =>
+      $.run(AppNavigation.Auction.push({ params: { auctionId } }).pipe(Command.asNoop)),
   },
   subscriptions: ({ model }) => [
     Router.subscription(AppRoute, model, (route) => AppMessage.ChangedRoute({ route })),
@@ -47,11 +47,13 @@ export const App = Html.component({
       h.main.attrs(stylex.attrs(styles.main)).children(
         AppRoute.match(route, {
           Home: () =>
-            CreateRoomPage(h, {
-              onEmit: { CreatedRoom: ({ roomId }) => AppMessage.CreatedRoom({ roomId }) },
+            CreateAuctionPage(h, {
+              onEmit: {
+                CreatedAuction: ({ auctionId }) => AppMessage.CreatedAuction({ auctionId }),
+              },
             }),
-          Room: ({ params }) =>
-            RoomPage(h, { key: params.roomId, props: { roomId: params.roomId } }),
+          Auction: ({ params }) =>
+            AuctionPage(h, { key: params.auctionId, props: { auctionId: params.auctionId } }),
           NotFound: () =>
             h.section
               .attrs(stylex.attrs(styles.page))

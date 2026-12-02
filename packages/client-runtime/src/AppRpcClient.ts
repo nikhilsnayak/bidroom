@@ -1,6 +1,6 @@
-import { AppRpcs, AppRpcSerialization, rpcPath } from '@bidroom/contracts/AppRpcs';
-import { InternalServerError } from '@bidroom/contracts/InternalServerError';
-import { UnknownClient } from '@bidroom/contracts/modules/Session';
+import { AppRpcSerialization, AppRpcs, rpcPath } from '@bidroom/contracts/AppRpcs';
+import { InternalServerError } from '@bidroom/contracts/lib/Errors';
+import { UnknownClient } from '@bidroom/contracts/modules/Session/Errors';
 import { Context, Effect, Layer, Predicate, Schedule, Schema } from 'effect';
 import { RpcClient, RpcClientError } from 'effect/rpc';
 
