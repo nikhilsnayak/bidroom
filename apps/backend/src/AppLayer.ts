@@ -6,6 +6,7 @@ import { RpcServer } from 'effect/rpc';
 
 import { webOrigins } from '#modules/Session/SessionMiddleware.ts';
 
+import { HealthRoute } from './HealthRoute.ts';
 import { RpcLayer } from './Rpc.ts';
 
 const CorsLayer = HttpRouter.cors({
@@ -14,7 +15,7 @@ const CorsLayer = HttpRouter.cors({
   credentials: true,
 });
 
-export const AppLayer = Layer.mergeAll(RpcLayer, CorsLayer).pipe(
+export const AppLayer = Layer.mergeAll(RpcLayer, HealthRoute, CorsLayer).pipe(
   Layer.provide(SecureRandom.layerWebCrypto),
   Layer.provide(RpcServer.layerProtocolHttp({ path: rpcPath })),
   Layer.provide(AppRpcSerialization),

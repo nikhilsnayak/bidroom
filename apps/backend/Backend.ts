@@ -1,9 +1,13 @@
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import * as AlchemyCloudflareCluster from '@effect/platform-cloudflare/AlchemyCloudflareCluster';
-import { Effect, Layer } from 'effect';
+import { Config, Effect, Layer, Logger } from 'effect';
 
 import { HttpApp } from '#internal/AppLayer.ts';
 import { AuctionRoom, AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
+
+const LogFormat = Config.Literals(['json', 'pretty'], 'LOG_FORMAT').pipe(
+  Config.withDefault('json'),
+);
 
 export default class Backend extends Cloudflare.Worker<Backend>()(
   'Backend',
@@ -13,10 +17,16 @@ export default class Backend extends Cloudflare.Worker<Backend>()(
     dev: { port: 1337, strictPort: true },
   },
   Effect.gen(function* () {
+    const logFormat = yield* LogFormat;
+    const loggers = new Set([logFormat === 'pretty' ? Logger.consolePretty() : Logger.consoleJson]);
     const cluster = yield* AlchemyCloudflareCluster.make({
       entities: [AuctionRoom],
       layer: Layer.merge(AuctionRoomLayer, HttpApp.layer),
     });
-    return { fetch: cluster.provide(Effect.flatten(HttpApp)) };
-  }),
+    return {
+      fetch: cluster
+        .provide(Effect.flatten(HttpApp))
+        .pipe(Effect.provideService(Logger.CurrentLoggers, loggers)),
+    };
+  }).pipe(Effect.provide(Cloudflare.Telemetry())),
 ) {}
