@@ -1,29 +1,13 @@
-import { AppRpcSerialization, AppRpcs, rpcPath } from '@bidroom/contracts/AppRpcs';
-import { Context, Effect, Layer } from 'effect';
-import { SecureRandom } from 'effect/crypto';
-import { HttpRouter } from 'effect/http';
+import { AppRpcs } from '@bidroom/contracts/AppRpcs';
+import { Layer } from 'effect';
 import { RpcServer } from 'effect/rpc';
 
 import { RoomHandlersLayer } from '#modules/AuctionRoom/Handlers.ts';
-import { SessionMiddlewareLayer, webOrigins } from '#modules/Session/SessionMiddleware.ts';
+import { SessionMiddlewareLayer } from '#modules/Session/SessionMiddleware.ts';
 
-import { RpcDefectBoundaryLayer } from './RpcDefectBoundary.ts';
+import { RpcDefectBoundaryMiddlewareLayer } from './RpcDefectBoundary.ts';
 
-const RpcLayer = RpcServer.layer(AppRpcs).pipe(
-  Layer.merge(
-    HttpRouter.cors({ allowedOrigins: webOrigins, allowedMethods: ['POST'], credentials: true }),
-  ),
+export const RpcLayer = RpcServer.layer(AppRpcs).pipe(
   Layer.provide(RoomHandlersLayer),
-  Layer.provide([SessionMiddlewareLayer, RpcDefectBoundaryLayer]),
-  Layer.provide(SecureRandom.layerWebCrypto),
-  Layer.provide(RpcServer.layerProtocolHttp({ path: rpcPath })),
-  Layer.provide(AppRpcSerialization),
+  Layer.provide([SessionMiddlewareLayer, RpcDefectBoundaryMiddlewareLayer]),
 );
-
-const makeHttpApp = HttpRouter.toHttpEffect(RpcLayer);
-
-export class HttpApp extends Context.Service<HttpApp, Effect.Success<typeof makeHttpApp>>()(
-  '@bidroom/backend/HttpApp',
-) {
-  static readonly layer = Layer.effect(this, makeHttpApp);
-}

@@ -6,7 +6,7 @@ import { TestRunner } from 'effect/cluster';
 import { HttpEffect } from 'effect/http';
 import { SqlClient } from 'effect/sql';
 
-import { HttpApp } from '#internal/Rpc.ts';
+import { HttpApp } from '#internal/AppLayer.ts';
 import { AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
 import { sessionCookieName } from '#modules/Session/SessionMiddleware.ts';
 

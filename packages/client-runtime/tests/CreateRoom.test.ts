@@ -1,7 +1,8 @@
-import { AppRpcs, RpcDefectBoundary } from '@bidroom/contracts/AppRpcs';
+import { AppRpcs } from '@bidroom/contracts/AppRpcs';
 import { InternalServerError } from '@bidroom/contracts/InternalServerError';
 import { RoomId, RoomIdTaken, RoomRpcs, RoomView } from '@bidroom/contracts/modules/Room';
 import { CurrentSession, SessionId, SessionMiddleware } from '@bidroom/contracts/modules/Session';
+import { RpcDefectBoundaryMiddleware } from '@bidroom/contracts/RpcMiddleware';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Fiber, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
@@ -32,8 +33,8 @@ const serverLayer = (create: (roomId: RoomId) => Effect.Effect<RoomView, RoomIdT
       ),
     ),
     Layer.succeed(
-      RpcDefectBoundary,
-      RpcDefectBoundary.of((effect) =>
+      RpcDefectBoundaryMiddleware,
+      RpcDefectBoundaryMiddleware.of((effect) =>
         effect.pipe(Effect.catchDefect(() => Effect.fail(new InternalServerError({ errorId })))),
       ),
     ),

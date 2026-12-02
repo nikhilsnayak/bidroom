@@ -2,7 +2,7 @@ import * as Cloudflare from '@alchemy.run/cloudflare';
 import * as AlchemyCloudflareCluster from '@effect/platform-cloudflare/AlchemyCloudflareCluster';
 import { Effect, Layer } from 'effect';
 
-import { HttpApp } from '#internal/Rpc.ts';
+import { HttpApp } from '#internal/AppLayer.ts';
 import { AuctionRoom, AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
 
 export default class Backend extends Cloudflare.Worker<Backend>()(
