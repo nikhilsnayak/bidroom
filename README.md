@@ -22,7 +22,7 @@ pnpm install
 pnpm dev
 ```
 
-The pinned Effect and Effect UI sources under `vendor/` are reference material. Run `pnpm vendor:sync all` from a clean checkout to update them.
+The pinned Effect sources under `vendor/` are reference material. Run `pnpm vendor:sync all` from a clean checkout to update them.
 
 Open [localhost:5173](http://localhost:5173). The backend listens on port `1337`.
 
