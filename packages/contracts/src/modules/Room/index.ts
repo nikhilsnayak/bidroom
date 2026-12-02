@@ -13,6 +13,7 @@ export {
   BidderNameTaken,
   BiddingNotOpen,
   HostCannotJoin,
+  isLeader,
   JoinRoomError,
   minimumBid,
   NotABidder,

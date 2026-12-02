@@ -7,6 +7,7 @@ import { HttpEffect } from 'effect/http';
 import { SqlClient } from 'effect/sql';
 
 import { HttpApp } from '#internal/AppLayer.ts';
+import { snakeCaseColumns } from '#internal/lib/db/ColumnNames.ts';
 import { AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
 import { sessionCookieName } from '#modules/Session/SessionMiddleware.ts';
 
@@ -40,7 +41,7 @@ const sessionFrom = (setCookie: string | null) => {
 };
 
 const RoomSqlite = Layer.effect(CloudflareCluster.DurableObjectSqlClient, SqlClient.SqlClient).pipe(
-  Layer.provide(SqliteClient.layer({ filename: ':memory:' })),
+  Layer.provide(SqliteClient.layer({ filename: ':memory:', ...snakeCaseColumns })),
 );
 
 const TestLayer = Layer.merge(HttpApp.layer, AuctionRoomLayer).pipe(

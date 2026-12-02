@@ -34,3 +34,5 @@ minimumReleaseAgeExclude:
   - '@effect/vitest@4.2.0'
   - effect@4.2.0
   - '@effect/sql-sqlite-do@4.2.0'
+patchedDependencies:
+  '@effect/platform-cloudflare@4.2.0': patches/@effect__platform-cloudflare@4.2.0.patch

@@ -21,4 +21,15 @@ export const RoomMigrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE room ADD COLUMN deadline INTEGER`;
   }),
+  '0003_add_bids': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE TABLE bid (
+      seq INTEGER PRIMARY KEY,
+      id TEXT NOT NULL UNIQUE,
+      bidder_id INTEGER NOT NULL REFERENCES bidder (id),
+      amount INTEGER NOT NULL,
+      recorded_at INTEGER NOT NULL,
+      rejection TEXT
+    )`;
+  }),
 });

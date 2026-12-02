@@ -71,6 +71,9 @@ export type Auction = typeof Auction.Type;
 export const minimumBid = (terms: RoomTerms, bids: ReadonlyArray<AcceptedBid>): Rupees =>
   bids[0] === undefined ? terms.startingPrice : Rupees.make(bids[0].amount + terms.minimumRaise);
 
+export const isLeader = (bids: ReadonlyArray<AcceptedBid>, bidderId: BidderId) =>
+  bids[0]?.bidderId === bidderId;
+
 export const RoomView = Schema.Struct({
   roomId: RoomId,
   title: RoomTitle,

@@ -1,6 +1,12 @@
 import {
+  AlreadyLeading,
+  BidId,
+  BidIdReused,
+  BidTooLow,
   BidderNameTaken,
+  BiddingNotOpen,
   HostCannotJoin,
+  NotABidder,
   OnlyHostCanStart,
   RoomIdTaken,
   RoomNotFound,
@@ -17,6 +23,7 @@ import { Entity, ShardingConfig } from 'effect/cluster';
 import { SqlClient } from 'effect/sql';
 import { TestClock } from 'effect/testing';
 
+import { snakeCaseColumns } from '#internal/lib/db/ColumnNames.ts';
 import { AuctionRoom, AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
 
 const host = SessionId.make('h'.repeat(43));
@@ -30,6 +37,9 @@ const terms = RoomTerms.make({
   minimumRaise: Rupees.make(10),
   duration: Duration.minutes(5),
 });
+
+const bidId = (seed: string) => BidId.make(seed.repeat(22));
+const rupees = (amount: number) => Rupees.make(amount);
 
 const startRoom = Effect.gen(function* () {
   const roomClient = yield* Entity.makeTestClient(AuctionRoom, AuctionRoomLayer);
@@ -56,11 +66,14 @@ const openRoom = Effect.gen(function* () {
   return room;
 });
 
+const bidsOf = (view: RoomView) =>
+  view.auction._tag === 'Waiting' ? [] : view.auction.bids.map(({ amount }) => amount);
+
 const deadlineOf = (view: RoomView) =>
   view.auction._tag === 'Open' ? Option.some(view.auction.deadline) : Option.none();
 
 const RoomSqlite = Layer.effect(CloudflareCluster.DurableObjectSqlClient, SqlClient.SqlClient).pipe(
-  Layer.provide(SqliteClient.layer({ filename: ':memory:' })),
+  Layer.provide(SqliteClient.layer({ filename: ':memory:', ...snakeCaseColumns })),
 );
 
 const TestLayer = Layer.mergeAll(RoomSqlite, ShardingConfig.layer());
@@ -272,6 +285,116 @@ describe('AuctionRoom', () => {
     );
   });
 
+  describe('Bid', () => {
+    it.effect('refuses bids before the auction starts', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        yield* room.Join({ session: asha, name: 'Asha' });
+
+        const error = yield* Effect.flip(
+          room.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) }),
+        );
+
+        assert.instanceOf(error, BiddingNotOpen);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('refuses bids from anyone who has not joined', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+
+        const error = yield* Effect.flip(
+          room.Bid({ session: host, bidId: bidId('h'), amount: rupees(100) }),
+        );
+
+        assert.instanceOf(error, NotABidder);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('needs the starting price, then the leading bid plus the raise', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+
+        const opening = yield* Effect.flip(
+          room.Bid({ session: asha, bidId: bidId('a'), amount: rupees(99) }),
+        );
+        yield* room.Bid({ session: asha, bidId: bidId('b'), amount: rupees(100) });
+        const raise = yield* Effect.flip(
+          room.Bid({ session: ravi, bidId: bidId('c'), amount: rupees(109) }),
+        );
+        const view = yield* room.Bid({ session: ravi, bidId: bidId('d'), amount: rupees(115) });
+
+        assert.deepStrictEqual(opening, new BidTooLow({ minimum: rupees(100) }));
+        assert.deepStrictEqual(raise, new BidTooLow({ minimum: rupees(110) }));
+        assert.deepStrictEqual(bidsOf(view), [115, 100]);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('refuses a new bid from the leader', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+        yield* room.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) });
+
+        const error = yield* Effect.flip(
+          room.Bid({ session: asha, bidId: bidId('b'), amount: rupees(110) }),
+        );
+
+        assert.instanceOf(error, AlreadyLeading);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('answers a retried bid with its recorded decision', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+        const low = { session: ravi, bidId: bidId('c'), amount: rupees(50) };
+        yield* room.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) });
+        yield* Effect.flip(room.Bid(low));
+        yield* room.Bid({ session: ravi, bidId: bidId('b'), amount: rupees(110) });
+
+        const accepted = yield* room.Bid({
+          session: asha,
+          bidId: bidId('a'),
+          amount: rupees(100),
+        });
+        const rejected = yield* Effect.flip(room.Bid(low));
+
+        assert.deepStrictEqual(bidsOf(accepted), [110, 100]);
+        assert.deepStrictEqual(rejected, new BidTooLow({ minimum: rupees(100) }));
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('refuses a bid ID reused for another amount', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+        yield* room.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) });
+
+        const error = yield* Effect.flip(
+          room.Bid({ session: asha, bidId: bidId('a'), amount: rupees(120) }),
+        );
+
+        assert.instanceOf(error, BidIdReused);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('refuses bids at the deadline and keeps the accepted ones', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+        yield* room.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) });
+        yield* TestClock.adjust('5 minutes');
+
+        const error = yield* Effect.flip(
+          room.Bid({ session: ravi, bidId: bidId('b'), amount: rupees(110) }),
+        );
+        const view = yield* look(room, ravi);
+
+        assert.instanceOf(error, BiddingNotOpen);
+        assert.strictEqual(view.auction._tag, 'Closed');
+        assert.deepStrictEqual(bidsOf(view), [100]);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+  });
+
   describe('Watch', () => {
     it.effect('sends each join to watchers', () =>
       Effect.gen(function* () {
@@ -287,6 +410,19 @@ describe('AuctionRoom', () => {
           view.bidders.map((bidder) => bidder.name),
           ['Asha'],
         );
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('sends each accepted bid to watchers', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+        const views = yield* watch(room, ravi);
+        yield* awaitView(views, (view) => view.auction._tag === 'Open');
+
+        yield* room.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) });
+        const view = yield* awaitView(views, (view) => bidsOf(view).length === 1);
+
+        assert.deepStrictEqual(bidsOf(view), [100]);
       }).pipe(Effect.provide(TestLayer)),
     );
 

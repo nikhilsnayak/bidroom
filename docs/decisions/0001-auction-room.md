@@ -17,6 +17,8 @@ The auction uses room-local Durable Object SQLite; Bidroom has no shared databas
 Verified locally under `pnpm dev` on branch `spike/live-room`. A volatile entity stream RPC, re-exposed as a streaming browser RPC over HTTP NDJSON, delivered each write to an open watcher within tens of milliseconds, survived 75 seconds of silence, and kept the room responsive after 30 watchers connected and dropped.
 
 - The browser RPC server is built inside the cluster layer, because its handlers need the cluster's `Sharding`.
-- An open watch is a running handler, so the room entity needs handler concurrency above 1. Writes then need their own serialization.
+- An open watch is a running handler, so `Watch` runs under `Rpc.fork`. The room keeps the default handler concurrency of 1, which serializes every write.
+- The room keeps its state in memory and reloads it from SQLite after each write. Each watcher builds its own view from that state, and wakes at the deadline to announce the close.
+- WebSockets were considered and rejected. Effect's Worker request cannot upgrade a connection, and the adapter's Durable Object class has no WebSocket handlers. A socket would replace only the browser-to-Worker hop and need custom glue.
 - A watcher keeps the room's Durable Object from hibernating.
 - Not yet verified when deployed: the Cloudflare edge likely closes responses idle for about 100 seconds, so plan a keep-alive and a client that re-subscribes and reloads the room view.

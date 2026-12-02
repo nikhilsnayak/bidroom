@@ -3,6 +3,7 @@ import * as AlchemyCloudflareCluster from '@effect/platform-cloudflare/AlchemyCl
 import { Config, Effect, Layer, Logger } from 'effect';
 
 import { HttpApp } from '#internal/AppLayer.ts';
+import { snakeCaseColumns } from '#internal/lib/db/ColumnNames.ts';
 import { AuctionRoom, AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
 
 const LogFormat = Config.Literals(['json', 'pretty'], 'LOG_FORMAT').pipe(
@@ -22,6 +23,7 @@ export default class Backend extends Cloudflare.Worker<Backend>()(
     const cluster = yield* AlchemyCloudflareCluster.make({
       entities: [AuctionRoom],
       layer: Layer.merge(AuctionRoomLayer, HttpApp.layer),
+      durableObjectSqlClient: snakeCaseColumns,
     });
     return {
       fetch: cluster

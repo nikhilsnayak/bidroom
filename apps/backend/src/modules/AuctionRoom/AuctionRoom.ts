@@ -1,12 +1,22 @@
 import {
   AcceptedBid,
+  AlreadyLeading,
   Auction,
+  BidId,
+  BidRejection,
+  BidTooLow,
   BidderId,
   BidderName,
   BidderNameTaken,
+  BiddingNotOpen,
+  BidIdReused,
   HostCannotJoin,
+  isLeader,
   JoinRoomError,
+  minimumBid,
+  NotABidder,
   OnlyHostCanStart,
+  PlaceBidError,
   RoomId,
   RoomIdTaken,
   RoomNotFound,
@@ -14,6 +24,7 @@ import {
   RoomTerms,
   RoomTitle,
   RoomView,
+  Rupees,
   StartAuctionError,
 } from '@bidroom/contracts/modules/Room';
 import { SessionId } from '@bidroom/contracts/modules/Session';
@@ -45,6 +56,11 @@ export const AuctionRoom = Entity.make('AuctionRoom', [
     success: RoomView,
     error: StartAuctionError,
   }),
+  Rpc.make('Bid', {
+    payload: { session: SessionId, bidId: BidId, amount: Rupees },
+    success: RoomView,
+    error: PlaceBidError,
+  }),
 ]);
 
 const StoredRoom = Schema.Struct({ title: RoomTitle, ...RoomTerms.fields, host: SessionId });
@@ -58,6 +74,16 @@ const RoomRecord = Schema.Struct({
   deadline: Schema.OptionFromNullOr(Schema.DateTimeUtcFromMillis),
 });
 type RoomRecord = typeof RoomRecord.Type;
+
+const StoredAcceptedBid = AcceptedBid.mapFields((fields) => ({
+  ...fields,
+  at: Schema.DateTimeUtcFromMillis,
+}));
+
+const StoredBid = Schema.Struct({
+  ...StoredAcceptedBid.fields,
+  rejection: Schema.OptionFromNullOr(Schema.fromJsonString(BidRejection)),
+});
 
 const sameRoom = Schema.toEquivalence(StoredRoom);
 
@@ -98,6 +124,19 @@ const auctionAt = (
         : Auction.cases.Closed.make({ bids }),
   });
 
+const rejectionOf = (
+  bidderId: BidderId,
+  amount: Rupees,
+  terms: RoomTerms,
+  bids: ReadonlyArray<AcceptedBid>,
+): Option.Option<BidRejection> => {
+  if (isLeader(bids, bidderId)) {
+    return Option.some(new AlreadyLeading());
+  }
+  const minimum = minimumBid(terms, bids);
+  return amount < minimum ? Option.some(new BidTooLow({ minimum })) : Option.none();
+};
+
 const untilDeadline = (deadline: DateTime.Utc) =>
   DateTime.now.pipe(Effect.flatMap((now) => Effect.sleep(DateTime.distance(now, deadline))));
 
@@ -123,8 +162,8 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
       Request: Schema.Void,
       Result: RoomRecord,
       execute: () =>
-        sql`SELECT title, starting_price AS "startingPrice", minimum_raise AS "minimumRaise",
-          duration, host_session_id AS host, deadline FROM room LIMIT 1`,
+        sql`SELECT title, starting_price, minimum_raise, duration, host_session_id AS host, deadline
+          FROM room LIMIT 1`,
     });
 
     const insertRoom = SqlSchema.void({
@@ -151,8 +190,36 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
         sql`INSERT INTO bidder (session_id, name) VALUES (${session}, ${name})`,
     });
 
-    const load = Effect.all({ room: findRoom(), bidders: findBidders() }).pipe(
-      Effect.map(({ room, bidders }) => Option.map(room, (room) => ({ room, bidders }))),
+    const findBid = SqlSchema.findOneOption({
+      Request: BidId,
+      Result: StoredBid,
+      execute: (id) =>
+        sql`SELECT id, bidder_id, amount, recorded_at AS at, rejection FROM bid WHERE id = ${id}`,
+    });
+
+    const findAcceptedBids = SqlSchema.findAll({
+      Request: Schema.Void,
+      Result: StoredAcceptedBid,
+      execute: () =>
+        sql`SELECT id, bidder_id, amount, recorded_at AS at
+          FROM bid WHERE rejection IS NULL ORDER BY seq DESC`,
+    });
+
+    const insertBid = SqlSchema.void({
+      Request: StoredBid,
+      execute: (bid) =>
+        sql`INSERT INTO bid (id, bidder_id, amount, recorded_at, rejection)
+          VALUES (${bid.id}, ${bid.bidderId}, ${bid.amount}, ${bid.at}, ${bid.rejection})`,
+    });
+
+    const load = Effect.all({
+      room: findRoom(),
+      bidders: findBidders(),
+      bids: findAcceptedBids(),
+    }).pipe(
+      Effect.map(({ room, bidders, bids }) =>
+        Option.map(room, (room) => ({ room, bidders, bids })),
+      ),
     );
 
     const initial = yield* Effect.orDie(load);
@@ -163,13 +230,13 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
     );
 
     const viewFor = (session: SessionId) =>
-      Effect.zipWith(currentState, DateTime.now, ({ room, bidders }, now): RoomView => ({
+      Effect.zipWith(currentState, DateTime.now, ({ room, bidders, bids }, now): RoomView => ({
         roomId,
         title: room.title,
         terms: termsOf(room),
         bidders: bidders.map(({ id, name }) => ({ id, name })),
         role: roleOf(room, bidders, session),
-        auction: auctionAt(now, room.deadline, []),
+        auction: auctionAt(now, room.deadline, bids),
       }));
 
     return AuctionRoom.of({
@@ -222,6 +289,39 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
             yield* updateDeadline(DateTime.addDuration(now, room.duration));
             yield* refresh;
           }
+          return yield* viewFor(session);
+        },
+        Effect.catchTag(['SqlError', 'SchemaError'], Effect.die),
+      ),
+      Bid: Effect.fn('AuctionRoom.Bid')(
+        function* ({ payload: { session, bidId, amount } }) {
+          const { room, bidders, bids } = yield* currentState;
+          const bidder = bidders.find((bidder) => bidder.session === session);
+          if (bidder === undefined) {
+            return yield* new NotABidder();
+          }
+          const recorded = yield* findBid(bidId);
+          if (Option.isSome(recorded)) {
+            const bid = recorded.value;
+            if (bid.bidderId !== bidder.id || bid.amount !== amount) {
+              return yield* new BidIdReused();
+            }
+            if (Option.isSome(bid.rejection)) {
+              return yield* bid.rejection.value;
+            }
+            return yield* viewFor(session);
+          }
+          const now = yield* DateTime.now;
+          const { deadline } = room;
+          if (Option.isNone(deadline) || !DateTime.isLessThan(now, deadline.value)) {
+            return yield* new BiddingNotOpen();
+          }
+          const rejection = rejectionOf(bidder.id, amount, termsOf(room), bids);
+          yield* insertBid({ id: bidId, bidderId: bidder.id, amount, at: now, rejection });
+          if (Option.isSome(rejection)) {
+            return yield* rejection.value;
+          }
+          yield* refresh;
           return yield* viewFor(session);
         },
         Effect.catchTag(['SqlError', 'SchemaError'], Effect.die),
