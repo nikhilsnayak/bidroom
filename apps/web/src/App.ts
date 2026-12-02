@@ -7,7 +7,7 @@ import { Html, HtmlHead } from 'effect/ui/html';
 import { CreateRoomPage } from '#modules/Room/CreateRoomPage.ts';
 import { RoomPage } from '#modules/Room/RoomPage.ts';
 
-import { AppRoute, homeUrl } from './Routes.ts';
+import { AppRoute } from './Routes.ts';
 import { colors, fonts, layout, radii, space, text } from './theme/tokens.stylex.ts';
 
 export const AppMessage = UiSchema.TaggedEnum({
@@ -37,7 +37,7 @@ export const App = Html.component({
     h.div.attrs(stylex.attrs(styles.shell)).children(
       h.header.attrs(stylex.attrs(styles.header)).children(
         h.a
-          .attr('href', homeUrl)
+          .attr('href', AppRoute.Home.href())
           .attrs(stylex.attrs(styles.brand))
           .children(
             h.img.attr('src', '/favicon.png').attr('alt', '').attrs(stylex.attrs(styles.mark)),
@@ -57,7 +57,7 @@ export const App = Html.component({
               .attrs(stylex.attrs(styles.page))
               .children(
                 h.h1.attrs(stylex.attrs(styles.heading)).children('Page not found'),
-                h.a.attr('href', homeUrl).children('Back to Bidroom'),
+                h.a.attr('href', AppRoute.Home.href()).children('Back to Bidroom'),
               ),
         }),
       ),

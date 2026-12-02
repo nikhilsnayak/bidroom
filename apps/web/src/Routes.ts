@@ -6,5 +6,3 @@ export const AppRoute = Route.union({
   Room: Route.make('/rooms/:roomId', { params: { roomId: RoomId } }),
   NotFound: Route.make('/*'),
 });
-
-export const homeUrl = AppRoute.print(AppRoute.Home());
