@@ -68,14 +68,22 @@ export const App = Html.component({
 
 const styles = stylex.create({
   shell: {
-    minHeight: '100vh',
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100dvh',
+    overflowY: 'auto',
+    scrollbarGutter: 'stable',
     color: colors.ink,
     backgroundColor: colors.page,
     fontFamily: fonts.sans,
+    fontSize: text.body,
     lineHeight: 1.5,
+    WebkitFontSmoothing: 'antialiased',
   },
   header: {
-    maxWidth: layout.column,
+    flexShrink: 0,
+    width: '100%',
+    maxWidth: layout.wide,
     marginInline: 'auto',
     paddingInline: space.md,
     paddingTop: space.lg,
@@ -83,9 +91,10 @@ const styles = stylex.create({
   brand: {
     display: 'inline-flex',
     alignItems: 'baseline',
-    gap: space.xxs,
+    gap: space.xs,
     color: colors.ink,
     textDecorationLine: 'none',
+    borderRadius: radii.control,
   },
   mark: {
     width: '1.5rem',
@@ -96,15 +105,21 @@ const styles = stylex.create({
   },
   wordmark: {
     fontSize: text.lead,
-    fontWeight: 800,
+    fontWeight: 700,
+    lineHeight: 1,
     letterSpacing: '-0.02em',
   },
   main: {
-    maxWidth: layout.column,
+    display: 'flex',
+    flexDirection: 'column',
+    flex: '1 1 0',
+    minHeight: 0,
+    width: '100%',
+    maxWidth: layout.wide,
     marginInline: 'auto',
     paddingInline: space.md,
-    paddingTop: space.xl,
-    paddingBottom: space.xxl,
+    paddingTop: space.lg,
+    paddingBottom: space.lg,
   },
   page: {
     display: 'grid',
@@ -113,8 +128,7 @@ const styles = stylex.create({
   },
   heading: {
     fontSize: text.display,
-    fontWeight: 800,
-    lineHeight: 1,
-    letterSpacing: '-0.04em',
+    fontWeight: 650,
+    letterSpacing: '-0.025em',
   },
 });

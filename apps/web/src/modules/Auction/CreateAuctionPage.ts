@@ -13,7 +13,8 @@ import { Button, Form } from 'effect/ui/kit';
 
 import { TextField } from '#components/TextField.ts';
 import { button, field } from '#theme/controls.ts';
-import { space, text } from '#theme/tokens.stylex.ts';
+import { surface } from '#theme/surfaces.ts';
+import { layout, space } from '#theme/tokens.stylex.ts';
 
 export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
   .make({
@@ -21,13 +22,20 @@ export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
       const saving = isSubmitting(model.submission);
       const { fields } = AuctionForm.validate(model.form);
       return h.section.attrs(stylex.attrs(styles.page)).children(
-        h.h1.attrs(stylex.attrs(styles.heading)).children('New auction'),
+        h.header
+          .attrs(stylex.attrs(styles.intro))
+          .children(
+            h.h1.attrs(stylex.attrs(surface.title)).children('New auction'),
+            h.p
+              .attrs(stylex.attrs(surface.muted))
+              .children("Set the terms, share the link, and start when everyone's in."),
+          ),
         Form(h, {
           onEmit: () => CreateAuctionPageMessage.SubmittedForm(),
           view: (form) =>
             form
               .root(h.form)
-              .attrs(stylex.attrs(styles.form))
+              .attrs(stylex.attrs(surface.card, styles.form))
               .children(
                 h.div.attrs(stylex.attrs(styles.wide)).children(
                   TextField(h, {
@@ -71,7 +79,14 @@ export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
                   Button(h, {
                     props: { type: 'submit', disabled: saving, focusableWhenDisabled: true },
                   })
-                    .attrs(stylex.attrs(button.base, button.primary, saving && button.disabled))
+                    .attrs(
+                      stylex.attrs(
+                        button.base,
+                        button.primary,
+                        button.large,
+                        saving && button.disabled,
+                      ),
+                    )
                     .children(saving ? 'Creating…' : 'Create auction'),
                 ),
               ),
@@ -87,11 +102,10 @@ export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
   .pipe(Component.provide(CreateAuctionPageLayer));
 
 const styles = stylex.create({
-  page: { display: 'grid', gap: space.lg },
-  heading: { fontSize: text.display, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.04em' },
+  page: { display: 'grid', gap: space.lg, width: '100%', maxWidth: layout.column },
+  intro: { display: 'grid', gap: space.xxs },
   form: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(10rem, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(9rem, 1fr))',
     gap: space.md,
   },
   wide: { gridColumn: '1 / -1' },

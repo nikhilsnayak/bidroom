@@ -6,23 +6,27 @@
 
 html {
   color-scheme: light dark;
-  scrollbar-gutter: stable;
   text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  font-variant-numeric: tabular-nums;
   min-height: 100vh;
 }
 
 h1,
 h2,
 p,
-ul {
+ul,
+ol,
+dl,
+dd {
   margin: 0;
 }
 
-ul {
+ul,
+ol {
   padding: 0;
   list-style: none;
 }
@@ -38,5 +42,7 @@ input {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
