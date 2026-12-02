@@ -1,10 +1,12 @@
 import {
+  AcceptedBid,
   Auction,
   BidderId,
   BidderName,
   BidderNameTaken,
   HostCannotJoin,
   JoinRoomError,
+  OnlyHostCanStart,
   RoomId,
   RoomIdTaken,
   RoomNotFound,
@@ -12,10 +14,11 @@ import {
   RoomTerms,
   RoomTitle,
   RoomView,
+  StartAuctionError,
 } from '@bidroom/contracts/modules/Room';
 import { SessionId } from '@bidroom/contracts/modules/Session';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
-import { Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
+import { DateTime, Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
 import { Entity } from 'effect/cluster';
 import { Rpc, RpcSchema } from 'effect/rpc';
 import { Migrator, SqlClient, SqlSchema } from 'effect/sql';
@@ -37,6 +40,11 @@ export const AuctionRoom = Entity.make('AuctionRoom', [
     success: RoomView,
     error: JoinRoomError,
   }),
+  Rpc.make('Start', {
+    payload: { session: SessionId },
+    success: RoomView,
+    error: StartAuctionError,
+  }),
 ]);
 
 const StoredRoom = Schema.Struct({ title: RoomTitle, ...RoomTerms.fields, host: SessionId });
@@ -44,6 +52,12 @@ type StoredRoom = typeof StoredRoom.Type;
 
 const StoredBidder = Schema.Struct({ id: BidderId, name: BidderName, session: SessionId });
 type StoredBidder = typeof StoredBidder.Type;
+
+const RoomRecord = Schema.Struct({
+  ...StoredRoom.fields,
+  deadline: Schema.OptionFromNullOr(Schema.DateTimeUtcFromMillis),
+});
+type RoomRecord = typeof RoomRecord.Type;
 
 const sameRoom = Schema.toEquivalence(StoredRoom);
 
@@ -71,6 +85,31 @@ const roleOf = (
     : RoomRole.cases.Bidder.make({ bidderId: bidder.id });
 };
 
+const auctionAt = (
+  now: DateTime.Utc,
+  deadline: Option.Option<DateTime.Utc>,
+  bids: ReadonlyArray<AcceptedBid>,
+): Auction =>
+  Option.match(deadline, {
+    onNone: () => Auction.cases.Waiting.make({}),
+    onSome: (deadline) =>
+      DateTime.isLessThan(now, deadline)
+        ? Auction.cases.Open.make({ deadline, bids })
+        : Auction.cases.Closed.make({ bids }),
+  });
+
+const untilDeadline = (deadline: DateTime.Utc) =>
+  DateTime.now.pipe(Effect.flatMap((now) => Effect.sleep(DateTime.distance(now, deadline))));
+
+const closeOf = (current: Option.Option<{ readonly room: RoomRecord }>): Stream.Stream<void> =>
+  Option.match(
+    Option.flatMap(current, ({ room }) => room.deadline),
+    {
+      onNone: () => Stream.empty,
+      onSome: (deadline) => Stream.fromEffect(untilDeadline(deadline)),
+    },
+  );
+
 const migrate = Migrator.make({});
 
 export const AuctionRoomLayer = AuctionRoom.toLayer(
@@ -82,10 +121,10 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
 
     const findRoom = SqlSchema.findOneOption({
       Request: Schema.Void,
-      Result: StoredRoom,
+      Result: RoomRecord,
       execute: () =>
         sql`SELECT title, starting_price AS "startingPrice", minimum_raise AS "minimumRaise",
-          duration, host_session_id AS host FROM room LIMIT 1`,
+          duration, host_session_id AS host, deadline FROM room LIMIT 1`,
     });
 
     const insertRoom = SqlSchema.void({
@@ -93,6 +132,11 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
       execute: (room) =>
         sql`INSERT INTO room (title, starting_price, minimum_raise, duration, host_session_id)
           VALUES (${room.title}, ${room.startingPrice}, ${room.minimumRaise}, ${room.duration}, ${room.host})`,
+    });
+
+    const updateDeadline = SqlSchema.void({
+      Request: Schema.DateTimeUtcFromMillis,
+      execute: (deadline) => sql`UPDATE room SET deadline = ${deadline}`,
     });
 
     const findBidders = SqlSchema.findAll({
@@ -119,13 +163,13 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
     );
 
     const viewFor = (session: SessionId) =>
-      Effect.map(currentState, ({ room, bidders }): RoomView => ({
+      Effect.zipWith(currentState, DateTime.now, ({ room, bidders }, now): RoomView => ({
         roomId,
         title: room.title,
         terms: termsOf(room),
         bidders: bidders.map(({ id, name }) => ({ id, name })),
         role: roleOf(room, bidders, session),
-        auction: Auction.cases.Waiting.make({}),
+        auction: auctionAt(now, room.deadline, []),
       }));
 
     return AuctionRoom.of({
@@ -146,7 +190,7 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
       Watch: ({ payload: { session } }) =>
         Rpc.fork(
           SubscriptionRef.changes(state).pipe(
-            Stream.switchMap(() => Stream.tick(keepAlive)),
+            Stream.switchMap((current) => Stream.merge(Stream.tick(keepAlive), closeOf(current))),
             Stream.mapEffect(() => viewFor(session)),
           ),
         ),
@@ -161,6 +205,21 @@ export const AuctionRoomLayer = AuctionRoom.toLayer(
               return yield* new BidderNameTaken();
             }
             yield* insertBidder({ session, name });
+            yield* refresh;
+          }
+          return yield* viewFor(session);
+        },
+        Effect.catchTag(['SqlError', 'SchemaError'], Effect.die),
+      ),
+      Start: Effect.fn('AuctionRoom.Start')(
+        function* ({ payload: { session } }) {
+          const { room } = yield* currentState;
+          if (room.host !== session) {
+            return yield* new OnlyHostCanStart();
+          }
+          if (Option.isNone(room.deadline)) {
+            const now = yield* DateTime.now;
+            yield* updateDeadline(DateTime.addDuration(now, room.duration));
             yield* refresh;
           }
           return yield* viewFor(session);

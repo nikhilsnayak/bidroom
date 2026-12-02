@@ -29,6 +29,13 @@ export const RoomHandlersLayer = RoomRpcs.toLayer(
         },
         Effect.catchTag(deliveryFailures, Effect.die),
       ),
+      'Room.Start': Effect.fnUntraced(
+        function* ({ roomId }) {
+          const session = yield* CurrentSession;
+          return yield* room(roomId).Start({ session });
+        },
+        Effect.catchTag(deliveryFailures, Effect.die),
+      ),
     });
   }),
 );

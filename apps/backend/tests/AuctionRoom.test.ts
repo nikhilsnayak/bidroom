@@ -1,6 +1,7 @@
 import {
   BidderNameTaken,
   HostCannotJoin,
+  OnlyHostCanStart,
   RoomIdTaken,
   RoomNotFound,
   RoomTerms,
@@ -11,9 +12,10 @@ import { SessionId } from '@bidroom/contracts/modules/Session';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
 import { SqliteClient } from '@effect/sql-sqlite-node';
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Layer, Option, Queue, Stream } from 'effect';
+import { DateTime, Duration, Effect, Layer, Option, Queue, Stream } from 'effect';
 import { Entity, ShardingConfig } from 'effect/cluster';
 import { SqlClient } from 'effect/sql';
+import { TestClock } from 'effect/testing';
 
 import { AuctionRoom, AuctionRoomLayer } from '#modules/AuctionRoom/AuctionRoom.ts';
 
@@ -44,6 +46,18 @@ const watch = (room: Room, session: SessionId) =>
 
 const awaitView = <E>(views: Queue.Dequeue<RoomView, E>, predicate: (view: RoomView) => boolean) =>
   Queue.take(views).pipe(Effect.repeat({ until: predicate }));
+
+const openRoom = Effect.gen(function* () {
+  const room = yield* startRoom;
+  yield* room.Create({ title, terms, host });
+  yield* room.Join({ session: asha, name: 'Asha' });
+  yield* room.Join({ session: ravi, name: 'Ravi' });
+  yield* room.Start({ session: host });
+  return room;
+});
+
+const deadlineOf = (view: RoomView) =>
+  view.auction._tag === 'Open' ? Option.some(view.auction.deadline) : Option.none();
 
 const RoomSqlite = Layer.effect(CloudflareCluster.DurableObjectSqlClient, SqlClient.SqlClient).pipe(
   Layer.provide(SqliteClient.layer({ filename: ':memory:' })),
@@ -93,6 +107,15 @@ describe('AuctionRoom', () => {
         const view = yield* room.Create({ title, terms: { ...terms }, host });
 
         assert.strictEqual(view.role._tag, 'Host');
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('returns the live room when Create is repeated after Start', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+        const view = yield* room.Create({ title, terms, host });
+
+        assert.strictEqual(view.auction._tag, 'Open');
       }).pipe(Effect.provide(TestLayer)),
     );
 
@@ -210,6 +233,45 @@ describe('AuctionRoom', () => {
     );
   });
 
+  describe('Start', () => {
+    it.effect('opens bidding until now plus the duration', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        const view = yield* room.Start({ session: host });
+
+        assert.deepStrictEqual(
+          deadlineOf(view),
+          Option.some(DateTime.makeUnsafe(Duration.toMillis(Duration.minutes(5)))),
+        );
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('keeps the first deadline when Start is repeated', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        const first = yield* room.Start({ session: host });
+        yield* TestClock.adjust('1 minute');
+        const repeat = yield* room.Start({ session: host });
+
+        assert.deepStrictEqual(deadlineOf(repeat), deadlineOf(first));
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('lets only the host start', () =>
+      Effect.gen(function* () {
+        const room = yield* startRoom;
+        yield* room.Create({ title, terms, host });
+        yield* room.Join({ session: asha, name: 'Asha' });
+
+        const error = yield* Effect.flip(room.Start({ session: asha }));
+
+        assert.instanceOf(error, OnlyHostCanStart);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+  });
+
   describe('Watch', () => {
     it.effect('sends each join to watchers', () =>
       Effect.gen(function* () {
@@ -225,6 +287,35 @@ describe('AuctionRoom', () => {
           view.bidders.map((bidder) => bidder.name),
           ['Asha'],
         );
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('announces the close at the deadline', () =>
+      Effect.gen(function* () {
+        const room = yield* openRoom;
+        yield* TestClock.adjust('10 seconds');
+        const views = yield* watch(room, ravi);
+        yield* awaitView(views, (view) => view.auction._tag === 'Open');
+
+        yield* TestClock.adjust('290 seconds');
+        const view = yield* awaitView(views, (view) => view.auction._tag === 'Closed');
+
+        assert.strictEqual(view.auction._tag, 'Closed');
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('announces the close after the room restarts mid-auction', () =>
+      Effect.gen(function* () {
+        yield* openRoom;
+        yield* TestClock.adjust('10 seconds');
+        const restarted = yield* startRoom;
+        const views = yield* watch(restarted, ravi);
+        yield* awaitView(views, (view) => view.auction._tag === 'Open');
+
+        yield* TestClock.adjust('290 seconds');
+        const view = yield* awaitView(views, (view) => view.auction._tag === 'Closed');
+
+        assert.strictEqual(view.auction._tag, 'Closed');
       }).pipe(Effect.provide(TestLayer)),
     );
   });

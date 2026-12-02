@@ -17,4 +17,8 @@ export const RoomMigrations = Migrator.fromRecord({
       name TEXT NOT NULL
     )`;
   }),
+  '0002_add_deadline': Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE room ADD COLUMN deadline INTEGER`;
+  }),
 });
