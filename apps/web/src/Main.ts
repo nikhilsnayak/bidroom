@@ -1,6 +1,5 @@
 import { AppRpcClient } from '@bidroom/client-runtime/AppRpcClient';
 import { RoomLayer } from '@bidroom/client-runtime/modules/Room';
-import { DevTools } from '@effect/ui-devtools';
 import { Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { FetchHttpClient } from 'effect/http';
@@ -27,7 +26,6 @@ if (!root) {
 const Main = BrowserHost.mount(App, Router.props(AppRoute), root).pipe(
   Layer.provide(BrowserRouter.layer({ routes: AppRoute })),
   Layer.provide(AppLayer),
-  Layer.provide(import.meta.env.DEV ? DevTools.layer({ position: 'BottomRight' }) : Layer.empty),
 );
 
 Layer.launch(Main).pipe(Effect.runFork);
