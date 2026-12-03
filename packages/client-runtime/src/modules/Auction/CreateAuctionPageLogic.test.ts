@@ -6,7 +6,7 @@ import { AuctionIdTaken } from '@sellmylot/contracts/modules/Auction/Errors';
 import { AuctionRpcs } from '@sellmylot/contracts/modules/Auction/Rpcs';
 import { AuctionId, AuctionView } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { CurrentSession, SessionMiddleware } from '@sellmylot/contracts/modules/Session/Middleware';
-import { SessionId } from '@sellmylot/contracts/modules/Session/Schemas';
+import { SessionDigest } from '@sellmylot/contracts/modules/Session/Schemas';
 import { Effect, Fiber, Layer, Stream } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { RpcTest } from 'effect/rpc';
@@ -47,6 +47,24 @@ describe('CreateAuctionPageLogic', () => {
       assert.strictEqual(fields.startingPrice._tag, 'Invalid');
       assert.strictEqual(fields.minimumRaise._tag, 'Invalid');
       assert.strictEqual(fields.minutes._tag, 'Valid');
+    }),
+  );
+
+  it.effect('holds the terms to ₹1 crore and 24 hours', () =>
+    Effect.gen(function* () {
+      const s = yield* filledIn;
+      s.send(CreateAuctionPageMessage.UpdatedField({ field: 'startingPrice', value: '10000001' }))
+        .send(CreateAuctionPageMessage.UpdatedField({ field: 'minutes', value: '1441' }))
+        .send(CreateAuctionPageMessage.SubmittedForm())
+        .expectNone();
+
+      const { startingPrice, minutes } = AuctionForm.validate(s.model.form).fields;
+      assert.deepStrictEqual(startingPrice._tag === 'Invalid' ? startingPrice.errors : [], [
+        'Enter whole rupees from ₹1 to ₹1,00,00,000',
+      ]);
+      assert.deepStrictEqual(minutes._tag === 'Invalid' ? minutes.errors : [], [
+        'Enter whole minutes, up to 24 hours',
+      ]);
     }),
   );
 
@@ -101,7 +119,7 @@ describe('CreateAuctionPageLogic', () => {
   );
 });
 
-const sessionId = SessionId.make('s'.repeat(43));
+const session = SessionDigest.make('s'.repeat(43));
 
 const serverLayer = (
   create: (auctionId: AuctionId) => Effect.Effect<AuctionView, AuctionIdTaken>,
@@ -116,9 +134,7 @@ const serverLayer = (
     }),
     Layer.succeed(
       SessionMiddleware,
-      SessionMiddleware.of((effect) =>
-        effect.pipe(Effect.provideService(CurrentSession, sessionId)),
-      ),
+      SessionMiddleware.of((effect) => effect.pipe(Effect.provideService(CurrentSession, session))),
     ),
     Layer.succeed(
       RpcDefectBoundaryMiddleware,

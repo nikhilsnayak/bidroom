@@ -3,6 +3,7 @@ import { SqliteClient } from '@effect/sql-sqlite-node';
 import { assert, describe, it } from '@effect/vitest';
 import {
   AlreadyLeading,
+  AuctionClosed,
   AuctionIdTaken,
   AuctionNotFound,
   BidIdReused,
@@ -20,8 +21,8 @@ import {
   BidId,
   Rupees,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
-import { SessionId } from '@sellmylot/contracts/modules/Session/Schemas';
-import { DateTime, Duration, Effect, Layer, Option, Queue, Stream } from 'effect';
+import { SessionDigest } from '@sellmylot/contracts/modules/Session/Schemas';
+import { DateTime, Duration, Effect, Layer, Option, Queue, Result, Stream } from 'effect';
 import { Entity, ShardingConfig } from 'effect/cluster';
 import { SqlClient } from 'effect/sql';
 import { TestClock } from 'effect/testing';
@@ -30,10 +31,10 @@ import { snakeCaseColumns } from '#lib/db/ColumnNames.ts';
 
 import { Auction, AuctionLayer } from './Auction.ts';
 
-const host = SessionId.make('h'.repeat(43));
-const asha = SessionId.make('a'.repeat(43));
-const ravi = SessionId.make('r'.repeat(43));
-const gita = SessionId.make('g'.repeat(43));
+const host = SessionDigest.make('h'.repeat(43));
+const asha = SessionDigest.make('a'.repeat(43));
+const ravi = SessionDigest.make('r'.repeat(43));
+const gita = SessionDigest.make('g'.repeat(43));
 
 const title = 'Lamp';
 
@@ -53,10 +54,10 @@ const connectAuction = Effect.gen(function* () {
 
 type AuctionClient = Effect.Success<typeof connectAuction>;
 
-const look = (auction: AuctionClient, session: SessionId) =>
+const look = (auction: AuctionClient, session: SessionDigest) =>
   auction.Watch({ session }).pipe(Stream.runHead, Effect.map(Option.getOrThrow));
 
-const watch = (auction: AuctionClient, session: SessionId) =>
+const watch = (auction: AuctionClient, session: SessionDigest) =>
   Stream.toQueue(auction.Watch({ session }), { capacity: 'unbounded' });
 
 const awaitView = <E>(
@@ -66,7 +67,7 @@ const awaitView = <E>(
 
 const openAuction = Effect.gen(function* () {
   const auction = yield* connectAuction;
-  yield* auction.Create({ title, terms, host });
+  yield* auction.Create({ session: host, title, terms });
   yield* auction.Join({ session: asha, name: 'Asha' });
   yield* auction.Join({ session: ravi, name: 'Ravi' });
   yield* auction.Start({ session: host });
@@ -106,7 +107,7 @@ describe('Auction', () => {
     it.effect('opens a waiting auction with the host as the caller', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        const view = yield* auction.Create({ title, terms, host });
+        const view = yield* auction.Create({ session: host, title, terms });
 
         assert.strictEqual(view.phase._tag, 'Waiting');
         assert.strictEqual(view.role._tag, 'Host');
@@ -118,7 +119,7 @@ describe('Auction', () => {
     it.effect('remembers the title and terms after the entity restarts', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
 
         const restarted = yield* connectAuction;
         const view = yield* look(restarted, host);
@@ -131,8 +132,8 @@ describe('Auction', () => {
     it.effect('accepts a repeated Create with the same title and terms', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
-        const view = yield* auction.Create({ title, terms: { ...terms }, host });
+        yield* auction.Create({ session: host, title, terms });
+        const view = yield* auction.Create({ session: host, title, terms: { ...terms } });
 
         assert.strictEqual(view.role._tag, 'Host');
       }).pipe(Effect.provide(TestLayer)),
@@ -141,7 +142,7 @@ describe('Auction', () => {
     it.effect('returns the live auction when Create is repeated after Start', () =>
       Effect.gen(function* () {
         const auction = yield* openAuction;
-        const view = yield* auction.Create({ title, terms, host });
+        const view = yield* auction.Create({ session: host, title, terms });
 
         assert.strictEqual(view.phase._tag, 'Open');
       }).pipe(Effect.provide(TestLayer)),
@@ -150,8 +151,10 @@ describe('Auction', () => {
     it.effect('rejects a repeated Create with a different title', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
-        const error = yield* Effect.flip(auction.Create({ title: 'Desk lamp', terms, host }));
+        yield* auction.Create({ session: host, title, terms });
+        const error = yield* Effect.flip(
+          auction.Create({ session: host, title: 'Desk lamp', terms }),
+        );
 
         assert.instanceOf(error, AuctionIdTaken);
       }).pipe(Effect.provide(TestLayer)),
@@ -160,9 +163,13 @@ describe('Auction', () => {
     it.effect('rejects a repeated Create with different terms', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         const error = yield* Effect.flip(
-          auction.Create({ title, terms: { ...terms, duration: Duration.minutes(10) }, host }),
+          auction.Create({
+            session: host,
+            title,
+            terms: { ...terms, duration: Duration.minutes(10) },
+          }),
         );
 
         assert.instanceOf(error, AuctionIdTaken);
@@ -172,8 +179,8 @@ describe('Auction', () => {
     it.effect('rejects a repeated Create from another session', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
-        const error = yield* Effect.flip(auction.Create({ title, terms, host: asha }));
+        yield* auction.Create({ session: host, title, terms });
+        const error = yield* Effect.flip(auction.Create({ session: asha, title, terms }));
 
         assert.instanceOf(error, AuctionIdTaken);
       }).pipe(Effect.provide(TestLayer)),
@@ -184,7 +191,7 @@ describe('Auction', () => {
     it.effect('shows a guest the auction until they join', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
 
         const guest = yield* look(auction, asha);
         const joined = yield* auction.Join({ session: asha, name: 'Asha' });
@@ -201,7 +208,7 @@ describe('Auction', () => {
     it.effect('lists bidders in the order they joined', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         yield* auction.Join({ session: asha, name: 'Asha' });
         yield* auction.Join({ session: ravi, name: 'Ravi' });
 
@@ -217,7 +224,7 @@ describe('Auction', () => {
     it.effect('rejects a name already taken, ignoring case', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         yield* auction.Join({ session: asha, name: 'Asha' });
 
         const error = yield* Effect.flip(auction.Join({ session: ravi, name: 'ASHA' }));
@@ -229,7 +236,7 @@ describe('Auction', () => {
     it.effect('returns the same bidder on a repeated join, even under a taken name', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         const first = yield* auction.Join({ session: asha, name: 'Asha' });
         yield* auction.Join({ session: ravi, name: 'Ravi' });
 
@@ -243,11 +250,28 @@ describe('Auction', () => {
     it.effect('does not let the host join', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
 
         const error = yield* Effect.flip(auction.Join({ session: host, name: 'Host' }));
 
         assert.instanceOf(error, HostCannotJoin);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('refuses new bidders once the auction has closed', () =>
+      Effect.gen(function* () {
+        const auction = yield* openAuction;
+        yield* TestClock.adjust('5 minutes');
+
+        const error = yield* Effect.flip(auction.Join({ session: gita, name: 'Gita' }));
+        const rejoined = yield* auction.Join({ session: asha, name: 'Asha' });
+
+        assert.instanceOf(error, AuctionClosed);
+        assert.strictEqual(rejoined.role._tag, 'Bidder');
+        assert.deepStrictEqual(
+          rejoined.bidders.map(({ name }) => name),
+          ['Asha', 'Ravi'],
+        );
       }).pipe(Effect.provide(TestLayer)),
     );
 
@@ -265,7 +289,7 @@ describe('Auction', () => {
     it.effect('opens bidding until now plus the duration', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         const view = yield* auction.Start({ session: host });
 
         assert.deepStrictEqual(
@@ -278,7 +302,7 @@ describe('Auction', () => {
     it.effect('keeps the first deadline when Start is repeated', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         const first = yield* auction.Start({ session: host });
         yield* TestClock.adjust('1 minute');
         const repeat = yield* auction.Start({ session: host });
@@ -290,7 +314,7 @@ describe('Auction', () => {
     it.effect('lets only the host start', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         yield* auction.Join({ session: asha, name: 'Asha' });
 
         const error = yield* Effect.flip(auction.Start({ session: asha }));
@@ -304,7 +328,7 @@ describe('Auction', () => {
     it.effect('refuses bids before the auction starts', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         yield* auction.Join({ session: asha, name: 'Asha' });
 
         const error = yield* Effect.flip(
@@ -379,6 +403,27 @@ describe('Auction', () => {
       }).pipe(Effect.provide(TestLayer)),
     );
 
+    it.effect('accepts only the first of two bids for the same amount', () =>
+      Effect.gen(function* () {
+        const auction = yield* openAuction;
+
+        const [first, second] = yield* Effect.all(
+          [
+            Effect.result(auction.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) })),
+            Effect.result(auction.Bid({ session: ravi, bidId: bidId('b'), amount: rupees(100) })),
+          ],
+          { concurrency: 'unbounded' },
+        );
+        const view = yield* look(auction, host);
+
+        assert.deepStrictEqual(
+          [first, second].filter(Result.isFailure).map(({ failure }) => failure),
+          [new BidTooLow({ minimum: rupees(110) })],
+        );
+        assert.deepStrictEqual(bidsOf(view), [100]);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
     it.effect('refuses a bid ID reused for another amount', () =>
       Effect.gen(function* () {
         const auction = yield* openAuction;
@@ -428,7 +473,7 @@ describe('Auction', () => {
     it.effect('sends each join to watchers', () =>
       Effect.gen(function* () {
         const auction = yield* connectAuction;
-        yield* auction.Create({ title, terms, host });
+        yield* auction.Create({ session: host, title, terms });
         const views = yield* watch(auction, host);
         yield* awaitView(views, (view) => view.bidders.length === 0);
 

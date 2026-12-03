@@ -1,6 +1,6 @@
 import { AppRpcSerialization, AppRpcs, rpcPath } from '@sellmylot/contracts/AppRpcs';
 import { Context, Effect, Layer } from 'effect';
-import { SecureRandom } from 'effect/crypto';
+import { Digest, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
 import { RpcServer } from 'effect/rpc';
 
@@ -21,7 +21,7 @@ const CorsLayer = HttpRouter.cors({
 });
 
 export const AppLayer = Layer.mergeAll(RpcLayer, HealthRoute, CorsLayer).pipe(
-  Layer.provide(SecureRandom.layerWebCrypto),
+  Layer.provide([SecureRandom.layerWebCrypto, Digest.layerWebCrypto]),
   Layer.provide(RpcServer.layerProtocolHttp({ path: rpcPath })),
   Layer.provide(AppRpcSerialization),
 );

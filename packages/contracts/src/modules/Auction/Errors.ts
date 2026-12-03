@@ -12,6 +12,11 @@ export class AuctionIdTaken extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()('AuctionIdTaken', {}) {}
 
+export class AuctionClosed extends Schema.TaggedError<
+  AuctionClosed,
+  { readonly brand: unique symbol }
+>()('AuctionClosed', {}) {}
+
 export class HostCannotJoin extends Schema.TaggedError<
   HostCannotJoin,
   { readonly brand: unique symbol }
@@ -52,7 +57,12 @@ export class BidIdReused extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()('BidIdReused', {}) {}
 
-export const JoinAuctionError = Schema.Union([AuctionNotFound, HostCannotJoin, BidderNameTaken]);
+export const JoinAuctionError = Schema.Union([
+  AuctionNotFound,
+  AuctionClosed,
+  HostCannotJoin,
+  BidderNameTaken,
+]);
 
 export const StartAuctionError = Schema.Union([AuctionNotFound, OnlyHostCanStart]);
 

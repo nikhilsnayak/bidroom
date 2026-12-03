@@ -1,6 +1,6 @@
 import { JoinAuctionError } from '@sellmylot/contracts/modules/Auction/Errors';
 import { AuctionId, BidderName } from '@sellmylot/contracts/modules/Auction/Schemas';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Option, Schema, SchemaTransformation } from 'effect';
 import { Command, Component, UiSchema, UiStruct, Validation } from 'effect/ui';
 
 import {
@@ -10,7 +10,17 @@ import {
   withRequestPolicy,
 } from '../../AppRpcClient.ts';
 
-const NameInput = Schema.Trim.pipe(Schema.decodeTo(BidderName));
+const NameInput = Schema.Trim.pipe(
+  Schema.decodeTo(
+    BidderName,
+    SchemaTransformation.transform({
+      decode: (name) => name.normalize('NFC'),
+      encode: (name) => name,
+    }),
+  ),
+);
+
+const decodeName = Schema.decodeOption(NameInput);
 
 export const JoinForm = Validation.make({
   name: {
@@ -20,8 +30,6 @@ export const JoinForm = Validation.make({
   },
 });
 
-const decodeName = Schema.decodeOption(NameInput);
-
 export const JoinAuctionFailure = Schema.Union([JoinAuctionError, RequestError]);
 export type JoinAuctionFailure = typeof JoinAuctionFailure.Type;
 
@@ -29,6 +37,8 @@ export const joinAuctionErrorMessage = (error: JoinAuctionFailure) => {
   switch (error._tag) {
     case 'AuctionNotFound':
       return 'This auction no longer exists.';
+    case 'AuctionClosed':
+      return 'This auction has ended.';
     case 'HostCannotJoin':
       return 'You are hosting this auction, so you cannot bid in it.';
     case 'BidderNameTaken':

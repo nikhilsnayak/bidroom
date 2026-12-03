@@ -30,7 +30,7 @@ describe('CreateAuctionPage', () => {
         .childEmit(Form, FormEvents.Submitted({ fields: {}, entries: [] }))
         .expect(Locator.text('Name the item'))
         .toExist()
-        .expect(Locator.text('Enter whole rupees above zero'))
+        .expect(Locator.text('Enter whole rupees from ₹1 to ₹1,00,00,000'))
         .toExist();
     }),
   );

@@ -3,7 +3,9 @@ import {
   AuctionId,
   AuctionTerms,
   AuctionTitle,
-  Rupees,
+  maximumDuration,
+  maximumPrice,
+  TermsRupees,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { Duration, Effect, Option, Schema } from 'effect';
 import { SecureRandom } from 'effect/crypto';
@@ -17,10 +19,15 @@ import {
   requestErrorMessage,
   withRequestPolicy,
 } from '../../AppRpcClient.ts';
+import { formatRupees } from './Format.ts';
 
 const TitleInput = Schema.Trim.pipe(Schema.decodeTo(AuctionTitle));
-const RupeesInput = Schema.FiniteFromString.pipe(Schema.decodeTo(Rupees));
-const MinutesInput = Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThan(0));
+const RupeesInput = Schema.FiniteFromString.pipe(Schema.decodeTo(TermsRupees));
+const MinutesInput = Schema.FiniteFromString.check(
+  Schema.isInt(),
+  Schema.isGreaterThan(0),
+  Schema.isLessThanOrEqualTo(Duration.toMinutes(maximumDuration)),
+);
 
 const TermsInput = Schema.Struct({
   title: TitleInput,
@@ -28,6 +35,8 @@ const TermsInput = Schema.Struct({
   minimumRaise: RupeesInput,
   minutes: MinutesInput,
 });
+
+const decodeTerms = Schema.decodeOption(TermsInput);
 
 export const AuctionForm = Validation.make({
   title: {
@@ -37,28 +46,27 @@ export const AuctionForm = Validation.make({
   },
   startingPrice: {
     required: 'Enter a starting price',
-    rules: [Validation.Rule.fromSchema(RupeesInput, 'Enter whole rupees above zero')],
+    rules: [
+      Validation.Rule.fromSchema(
+        RupeesInput,
+        `Enter whole rupees from ₹1 to ${formatRupees(maximumPrice)}`,
+      ),
+    ],
   },
   minimumRaise: {
     required: 'Enter a minimum raise',
-    rules: [Validation.Rule.fromSchema(RupeesInput, 'Enter whole rupees above zero')],
+    rules: [
+      Validation.Rule.fromSchema(
+        RupeesInput,
+        `Enter whole rupees from ₹1 to ${formatRupees(maximumPrice)}`,
+      ),
+    ],
   },
   minutes: {
     required: 'Enter how long bidding stays open',
-    rules: [Validation.Rule.fromSchema(MinutesInput, 'Enter whole minutes above zero')],
+    rules: [Validation.Rule.fromSchema(MinutesInput, 'Enter whole minutes, up to 24 hours')],
   },
 });
-
-const decodeTerms = Schema.decodeOption(TermsInput);
-
-const newAuctionFrom = (form: typeof AuctionForm.State.Type) =>
-  AuctionForm.validate(form).value.pipe(
-    Option.flatMap(decodeTerms),
-    Option.map(({ title, startingPrice, minimumRaise, minutes }) => ({
-      title,
-      terms: { startingPrice, minimumRaise, duration: Duration.minutes(minutes) },
-    })),
-  );
 
 export const CreateAuctionFailure = Schema.Union([AuctionIdTaken, RequestError]);
 export type CreateAuctionFailure = typeof CreateAuctionFailure.Type;
@@ -144,7 +152,14 @@ export const CreateAuctionPageLogic = Component.define({
         return $.model;
       }
       const form = AuctionForm.submit($.model.form);
-      return Option.match(newAuctionFrom(form), {
+      const auction = AuctionForm.validate(form).value.pipe(
+        Option.flatMap(decodeTerms),
+        Option.map(({ title, startingPrice, minimumRaise, minutes }) => ({
+          title,
+          terms: { startingPrice, minimumRaise, duration: Duration.minutes(minutes) },
+        })),
+      );
+      return Option.match(auction, {
         onNone: () => $.evolve({ form: () => form }),
         onSome: (auction) =>
           $.evolve({ form: () => form, submission: () => Submission.Saving() }).run(

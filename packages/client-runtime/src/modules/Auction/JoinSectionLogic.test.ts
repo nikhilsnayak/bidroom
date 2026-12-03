@@ -31,6 +31,17 @@ describe('JoinSectionLogic', () => {
     }),
   );
 
+  it.effect('joins under one spelling of an accented name', () =>
+    Effect.gen(function* () {
+      const s = yield* join;
+      s.send(JoinSectionMessage.UpdatedName({ value: 'Jose\u0301' }))
+        .send(JoinSectionMessage.SubmittedJoin())
+        .expectExact(JoinAuction);
+      assert.deepStrictEqual(s.pending[0]?.command.args, { auctionId, name: 'Jos\u00e9' });
+      s.resolve(JoinAuction, JoinSectionMessage.SucceededJoin());
+    }),
+  );
+
   it.effect('shows a taken name on the name field', () =>
     Effect.gen(function* () {
       const s = yield* join;

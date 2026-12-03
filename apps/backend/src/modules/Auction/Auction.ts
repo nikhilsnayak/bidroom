@@ -1,6 +1,7 @@
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
 import {
   AlreadyLeading,
+  AuctionClosed,
   AuctionIdTaken,
   AuctionNotFound,
   BidIdReused,
@@ -30,7 +31,7 @@ import {
   Presence,
   Rupees,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
-import { SessionId } from '@sellmylot/contracts/modules/Session/Schemas';
+import { SessionDigest } from '@sellmylot/contracts/modules/Session/Schemas';
 import { Array, DateTime, Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
 import { Entity } from 'effect/cluster';
 import { Rpc, RpcSchema } from 'effect/rpc';
@@ -40,26 +41,26 @@ import { Migrations } from './Migrations.ts';
 
 export const Auction = Entity.make('Auction', [
   Rpc.make('Create', {
-    payload: { title: AuctionTitle, terms: AuctionTerms, host: SessionId },
+    payload: { session: SessionDigest, title: AuctionTitle, terms: AuctionTerms },
     success: AuctionView,
     error: AuctionIdTaken,
   }),
   Rpc.make('Watch', {
-    payload: { session: SessionId },
+    payload: { session: SessionDigest },
     success: RpcSchema.Stream(AuctionView, AuctionNotFound),
   }),
   Rpc.make('Join', {
-    payload: { session: SessionId, name: BidderName },
+    payload: { session: SessionDigest, name: BidderName },
     success: AuctionView,
     error: JoinAuctionError,
   }),
   Rpc.make('Start', {
-    payload: { session: SessionId },
+    payload: { session: SessionDigest },
     success: AuctionView,
     error: StartAuctionError,
   }),
   Rpc.make('Bid', {
-    payload: { session: SessionId, bidId: BidId, amount: Rupees },
+    payload: { session: SessionDigest, bidId: BidId, amount: Rupees },
     success: AuctionView,
     error: PlaceBidError,
   }),
@@ -68,11 +69,13 @@ export const Auction = Entity.make('Auction', [
 const StoredAuction = Schema.Struct({
   title: AuctionTitle,
   ...AuctionTerms.fields,
-  host: SessionId,
+  host: SessionDigest,
 });
 type StoredAuction = typeof StoredAuction.Type;
 
-const StoredBidder = Schema.Struct({ id: BidderId, name: BidderName, session: SessionId });
+const sameAuction = Schema.toEquivalence(StoredAuction);
+
+const StoredBidder = Schema.Struct({ id: BidderId, name: BidderName, session: SessionDigest });
 type StoredBidder = typeof StoredBidder.Type;
 
 const AuctionRecord = Schema.Struct({
@@ -91,10 +94,6 @@ const StoredBid = Schema.Struct({
   rejection: Schema.OptionFromNullOr(Schema.fromJsonString(BidRejection)),
 });
 
-const sameAuction = Schema.toEquivalence(StoredAuction);
-
-const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
-
 const keepAlive = '25 seconds';
 
 const termsOf = ({ startingPrice, minimumRaise, duration }: StoredAuction): AuctionTerms => ({
@@ -106,7 +105,7 @@ const termsOf = ({ startingPrice, minimumRaise, duration }: StoredAuction): Auct
 const roleOf = (
   auction: StoredAuction,
   bidders: ReadonlyArray<StoredBidder>,
-  session: SessionId,
+  session: SessionDigest,
 ): AuctionRole => {
   if (auction.host === session) {
     return AuctionRole.cases.Host.make({});
@@ -139,8 +138,8 @@ const phaseAt = (now: DateTime.Utc, state: AuctionState): AuctionPhase =>
 
 const presenceOf = (
   bidders: ReadonlyArray<StoredBidder>,
-  watchers: ReadonlyArray<SessionId>,
-  caller: SessionId,
+  watchers: ReadonlyArray<SessionDigest>,
+  caller: SessionDigest,
 ): Presence => ({
   bidders: bidders.filter((bidder) => watchers.includes(bidder.session)).map(({ id }) => id),
   spectators: Array.dedupe(watchers).filter(
@@ -161,13 +160,13 @@ const rejectionOf = (
   return amount < minimum ? Option.some(new BidTooLow({ minimum })) : Option.none();
 };
 
-const untilDeadline = (deadline: DateTime.Utc) =>
-  DateTime.now.pipe(Effect.flatMap((now) => Effect.sleep(DateTime.distance(now, deadline))));
-
 const closeOf = (current: Option.Option<AuctionState>): Stream.Stream<void> =>
   Option.match(Option.flatMap(current, scheduleOf), {
     onNone: () => Stream.empty,
-    onSome: ({ deadline }) => Stream.fromEffect(untilDeadline(deadline)),
+    onSome: ({ deadline }) =>
+      Stream.fromEffect(
+        DateTime.now.pipe(Effect.flatMap((now) => Effect.sleep(DateTime.distance(now, deadline)))),
+      ),
   });
 
 const migrate = Migrator.make({});
@@ -183,53 +182,50 @@ export const AuctionLayer = Auction.toLayer(
       Request: Schema.Void,
       Result: AuctionRecord,
       execute: () =>
-        sql`SELECT title, starting_price, minimum_raise, duration, host_session_id AS host, opened_at AS opened
-          FROM auction LIMIT 1`,
+        sql`SELECT title, starting_price, minimum_raise, duration, host, opened FROM auction`,
     });
 
     const insertAuction = SqlSchema.void({
       Request: StoredAuction,
       execute: (auction) =>
-        sql`INSERT INTO auction (title, starting_price, minimum_raise, duration, host_session_id)
-          VALUES (${auction.title}, ${auction.startingPrice}, ${auction.minimumRaise}, ${auction.duration}, ${auction.host})`,
+        sql`INSERT INTO auction (id, title, starting_price, minimum_raise, duration, host)
+          VALUES (1, ${auction.title}, ${auction.startingPrice}, ${auction.minimumRaise}, ${auction.duration}, ${auction.host})`,
     });
 
     const recordOpening = SqlSchema.void({
       Request: Schema.DateTimeUtcFromMillis,
-      execute: (opened) => sql`UPDATE auction SET opened_at = ${opened}`,
+      execute: (opened) => sql`UPDATE auction SET opened = ${opened}`,
     });
 
     const findBidders = SqlSchema.findAll({
       Request: Schema.Void,
       Result: StoredBidder,
-      execute: () => sql`SELECT id, name, session_id AS session FROM bidder ORDER BY id`,
+      execute: () => sql`SELECT id, name, session FROM bidder ORDER BY id`,
     });
 
     const insertBidder = SqlSchema.void({
       Request: StoredBidder.mapFields(({ session, name }) => ({ session, name })),
       execute: ({ session, name }) =>
-        sql`INSERT INTO bidder (session_id, name) VALUES (${session}, ${name})`,
+        sql`INSERT INTO bidder (session, name) VALUES (${session}, ${name})`,
     });
 
     const findBid = SqlSchema.findOneOption({
       Request: BidId,
       Result: StoredBid,
-      execute: (id) =>
-        sql`SELECT id, bidder_id, amount, recorded_at AS at, rejection FROM bid WHERE id = ${id}`,
+      execute: (id) => sql`SELECT id, bidder_id, amount, at, rejection FROM bid WHERE id = ${id}`,
     });
 
     const findAcceptedBids = SqlSchema.findAll({
       Request: Schema.Void,
       Result: StoredAcceptedBid,
       execute: () =>
-        sql`SELECT id, bidder_id, amount, recorded_at AS at
-          FROM bid WHERE rejection IS NULL ORDER BY seq DESC`,
+        sql`SELECT id, bidder_id, amount, at FROM bid WHERE rejection IS NULL ORDER BY seq DESC`,
     });
 
     const insertBid = SqlSchema.void({
       Request: StoredBid,
       execute: (bid) =>
-        sql`INSERT INTO bid (id, bidder_id, amount, recorded_at, rejection)
+        sql`INSERT INTO bid (id, bidder_id, amount, at, rejection)
           VALUES (${bid.id}, ${bid.bidderId}, ${bid.amount}, ${bid.at}, ${bid.rejection})`,
     });
 
@@ -245,13 +241,13 @@ export const AuctionLayer = Auction.toLayer(
 
     const initial = yield* Effect.orDie(load);
     const state = yield* SubscriptionRef.make(initial);
-    const watchers = yield* SubscriptionRef.make<ReadonlyArray<SessionId>>([]);
+    const watchers = yield* SubscriptionRef.make<ReadonlyArray<SessionDigest>>([]);
     const refresh = Effect.flatMap(load, (next) => SubscriptionRef.set(state, next));
     const currentState = SubscriptionRef.get(state).pipe(
       Effect.flatMap((current) => Effect.fromOption(current, () => new AuctionNotFound())),
     );
 
-    const viewFor = (session: SessionId) =>
+    const viewFor = (session: SessionDigest) =>
       Effect.all([currentState, SubscriptionRef.get(watchers), DateTime.now]).pipe(
         Effect.map(([current, sessions, now]): AuctionView => {
           const { auction, bidders } = current;
@@ -267,15 +263,10 @@ export const AuctionLayer = Auction.toLayer(
         }),
       );
 
-    const present = (session: SessionId) =>
-      Effect.acquireRelease(SubscriptionRef.update(watchers, Array.append(session)), () =>
-        SubscriptionRef.update(watchers, (all) => Array.remove(all, all.indexOf(session))),
-      );
-
     return Auction.of({
       Create: Effect.fn('Auction.Create')(
-        function* ({ payload: { title, terms, host } }) {
-          const auction = { title, ...terms, host };
+        function* ({ payload: { session, title, terms } }) {
+          const auction = { title, ...terms, host: session };
           const existing = yield* SubscriptionRef.get(state);
           if (Option.isNone(existing)) {
             yield* insertAuction(auction);
@@ -283,14 +274,16 @@ export const AuctionLayer = Auction.toLayer(
           } else if (!sameAuction(existing.value.auction, auction)) {
             return yield* new AuctionIdTaken();
           }
-          return yield* viewFor(host);
+          return yield* viewFor(session);
         },
         Effect.catchTag(['SqlError', 'SchemaError', 'AuctionNotFound'], Effect.die),
       ),
       Watch: ({ payload: { session } }) =>
         Rpc.fork(
           Stream.unwrap(
-            present(session).pipe(
+            Effect.acquireRelease(SubscriptionRef.update(watchers, Array.append(session)), () =>
+              SubscriptionRef.update(watchers, (all) => Array.remove(all, all.indexOf(session))),
+            ).pipe(
               Effect.as(
                 Stream.zipLatest(
                   SubscriptionRef.changes(state),
@@ -307,12 +300,19 @@ export const AuctionLayer = Auction.toLayer(
         ),
       Join: Effect.fn('Auction.Join')(
         function* ({ payload: { session, name } }) {
-          const { auction, bidders } = yield* currentState;
+          const current = yield* currentState;
+          const { auction, bidders } = current;
           if (auction.host === session) {
             return yield* new HostCannotJoin();
           }
           if (!bidders.some((bidder) => bidder.session === session)) {
-            if (bidders.some((bidder) => sameName(bidder.name, name))) {
+            const now = yield* DateTime.now;
+            if (phaseAt(now, current)._tag === 'Closed') {
+              return yield* new AuctionClosed();
+            }
+            if (
+              bidders.some((bidder) => bidder.name.toLocaleLowerCase() === name.toLocaleLowerCase())
+            ) {
               return yield* new BidderNameTaken();
             }
             yield* insertBidder({ session, name });

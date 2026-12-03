@@ -15,34 +15,26 @@ export const AuctionHandlersLayer = AuctionRpcs.toLayer(
         Stream.unwrap(
           Effect.map(CurrentSession, (session) => auction(auctionId).Watch({ session })),
         ).pipe(Stream.catchTag(deliveryFailures, Stream.die)),
-      'Auction.Create': Effect.fnUntraced(
-        function* ({ auctionId, title, terms }) {
-          const host = yield* CurrentSession;
-          return yield* auction(auctionId).Create({ title, terms, host });
-        },
-        Effect.catchTag(deliveryFailures, Effect.die),
-      ),
-      'Auction.Join': Effect.fnUntraced(
-        function* ({ auctionId, name }) {
-          const session = yield* CurrentSession;
-          return yield* auction(auctionId).Join({ session, name });
-        },
-        Effect.catchTag(deliveryFailures, Effect.die),
-      ),
-      'Auction.Start': Effect.fnUntraced(
-        function* ({ auctionId }) {
-          const session = yield* CurrentSession;
-          return yield* auction(auctionId).Start({ session });
-        },
-        Effect.catchTag(deliveryFailures, Effect.die),
-      ),
-      'Auction.Bid': Effect.fnUntraced(
-        function* ({ auctionId, bidId, amount }) {
-          const session = yield* CurrentSession;
-          return yield* auction(auctionId).Bid({ session, bidId, amount });
-        },
-        Effect.catchTag(deliveryFailures, Effect.die),
-      ),
+      'Auction.Create': ({ auctionId, title, terms }) =>
+        CurrentSession.pipe(
+          Effect.flatMap((session) => auction(auctionId).Create({ session, title, terms })),
+          Effect.catchTag(deliveryFailures, Effect.die),
+        ),
+      'Auction.Join': ({ auctionId, name }) =>
+        CurrentSession.pipe(
+          Effect.flatMap((session) => auction(auctionId).Join({ session, name })),
+          Effect.catchTag(deliveryFailures, Effect.die),
+        ),
+      'Auction.Start': ({ auctionId }) =>
+        CurrentSession.pipe(
+          Effect.flatMap((session) => auction(auctionId).Start({ session })),
+          Effect.catchTag(deliveryFailures, Effect.die),
+        ),
+      'Auction.Bid': ({ auctionId, bidId, amount }) =>
+        CurrentSession.pipe(
+          Effect.flatMap((session) => auction(auctionId).Bid({ session, bidId, amount })),
+          Effect.catchTag(deliveryFailures, Effect.die),
+        ),
     });
   }),
 );

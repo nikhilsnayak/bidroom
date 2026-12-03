@@ -2,9 +2,9 @@ import { Context } from 'effect';
 import { RpcMiddleware } from 'effect/rpc';
 
 import { UnknownClient } from './Errors.ts';
-import { SessionId } from './Schemas.ts';
+import { SessionDigest } from './Schemas.ts';
 
-export class CurrentSession extends Context.Service<CurrentSession, SessionId>()(
+export class CurrentSession extends Context.Service<CurrentSession, SessionDigest>()(
   '@sellmylot/contracts/Session/CurrentSession',
 ) {}
 

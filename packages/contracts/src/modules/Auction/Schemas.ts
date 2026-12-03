@@ -14,16 +14,25 @@ export const AuctionTitle = Schema.String.check(
 export const Rupees = Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.brand('Rupees'));
 export type Rupees = typeof Rupees.Type;
 
+export const maximumPrice = Rupees.make(10_000_000);
+
+export const TermsRupees = Rupees.check(Schema.isLessThanOrEqualTo(maximumPrice));
+
+export const maximumDuration = Duration.hours(24);
+
 export const AuctionDuration = Schema.DurationFromIsoString.check(
   Schema.makeFilter(
-    (duration) => Duration.isPositive(duration) && Number.isInteger(Duration.toSeconds(duration)),
-    { expected: 'a positive whole number of seconds' },
+    (duration) =>
+      Duration.isPositive(duration) &&
+      Duration.isLessThanOrEqualTo(duration, maximumDuration) &&
+      Number.isInteger(Duration.toSeconds(duration)),
+    { expected: 'a whole number of seconds, up to 24 hours' },
   ),
 );
 
 export const AuctionTerms = Schema.Struct({
-  startingPrice: Rupees,
-  minimumRaise: Rupees,
+  startingPrice: TermsRupees,
+  minimumRaise: TermsRupees,
   duration: AuctionDuration,
 });
 export type AuctionTerms = typeof AuctionTerms.Type;
@@ -33,6 +42,7 @@ export type BidderId = typeof BidderId.Type;
 
 export const BidderName = Schema.String.check(
   Schema.isTrimmed(),
+  Schema.makeFilter((name) => name === name.normalize('NFC'), { expected: 'NFC-normalized text' }),
   Schema.isNonEmpty(),
   Schema.isMaxLength(40),
 );
