@@ -1,12 +1,14 @@
 import { deadlineOf } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
+  type AuctionDetails,
   AuctionId,
-  AuctionPhase,
   AuctionRole,
   AuctionView,
   BidId,
   BidderId,
+  ClosedPhase,
+  OpenPhase,
   Rupees,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { DateTime, Duration } from 'effect';
@@ -18,9 +20,9 @@ export const ravi = BidderId.make(2);
 
 const opened = DateTime.makeUnsafe(0);
 
-export const waitingAuction = (
+export const auctionDetails = (
   role: AuctionRole = AuctionRole.cases.Host.make({}),
-): AuctionView => ({
+): AuctionDetails => ({
   auctionId,
   title: 'Vintage lamp',
   terms: {
@@ -33,8 +35,12 @@ export const waitingAuction = (
     { id: ravi, name: 'Ravi' },
   ],
   role,
-  phase: { _tag: 'Waiting' },
   presence: { bidders: [asha], spectators: 1 },
+});
+
+export const waitingAuction = (role?: AuctionRole): AuctionView => ({
+  ...auctionDetails(role),
+  phase: { _tag: 'Waiting' },
 });
 
 export const bid = (bidderId: BidderId, amount: number): AcceptedBid => ({
@@ -45,14 +51,16 @@ export const bid = (bidderId: BidderId, amount: number): AcceptedBid => ({
 });
 
 export const openPhase = (bids: ReadonlyArray<AcceptedBid> = []) =>
-  AuctionPhase.cases.Open.make({ opened, bids });
+  OpenPhase.make({ opened, bids });
 
-export const deadline = deadlineOf(waitingAuction().terms, openPhase());
+export const closedPhase = (bids: ReadonlyArray<AcceptedBid> = []) => ClosedPhase.make({ bids });
+
+export const deadline = deadlineOf(auctionDetails().terms, openPhase());
 
 export const openAuction = (
   role: AuctionRole,
   bids: ReadonlyArray<AcceptedBid> = [],
 ): AuctionView => ({
-  ...waitingAuction(role),
+  ...auctionDetails(role),
   phase: openPhase(bids),
 });

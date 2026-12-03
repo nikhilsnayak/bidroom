@@ -1,8 +1,8 @@
 import { describe, it } from '@effect/vitest';
 import {
   asha,
+  auctionDetails,
   bid,
-  openAuction,
   openPhase,
   ravi,
 } from '@sellmylot/client-runtime/modules/Auction/Fixtures';
@@ -18,13 +18,14 @@ describe('Pulse', () => {
     Effect.gen(function* () {
       const bids = [bid(ravi, 520), bid(asha, 510), bid(ravi, 500)];
       const s = yield* HtmlScene.make(Pulse, {
-        view: openAuction(AuctionRole.cases.Host.make({}), bids),
+        terms: auctionDetails().terms,
+        role: AuctionRole.cases.Host.make({}),
         phase: openPhase(bids),
         now: Option.none(),
       });
       s.expect(Locator.tag('circle'))
         .toHaveCount(2)
-        .expect(Locator.attr('transform'))
+        .expect(Locator.attr('transform', /^rotate/))
         .toHaveCount(1);
     }),
   );
@@ -33,7 +34,8 @@ describe('Pulse', () => {
     Effect.gen(function* () {
       const bids = [{ ...bid(asha, 500), at: DateTime.makeUnsafe(60_000) }];
       const s = yield* HtmlScene.make(Pulse, {
-        view: openAuction(AuctionRole.cases.Host.make({}), bids),
+        terms: auctionDetails().terms,
+        role: AuctionRole.cases.Host.make({}),
         phase: openPhase(bids),
         now: Option.some(DateTime.makeUnsafe(30_000)),
       });

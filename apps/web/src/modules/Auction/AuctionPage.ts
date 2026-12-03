@@ -3,6 +3,7 @@ import {
   AuctionPageLayer,
   AuctionPageLogic,
 } from '@sellmylot/client-runtime/modules/Auction/AuctionPageLogic';
+import { AuctionPhase } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { AsyncResult } from 'effect/reactivity';
 import { Component } from 'effect/ui';
@@ -12,8 +13,8 @@ import { animations } from '#theme/motion.ts';
 import { surface } from '#theme/surfaces.ts';
 import { colors, space } from '#theme/tokens.stylex.ts';
 
+import { Closed } from './Closed.ts';
 import { Live } from './Live.ts';
-import { Sold } from './Sold.ts';
 import { Waiting } from './Waiting.ts';
 
 export const AuctionPage = Html.component(AuctionPageLogic)
@@ -36,33 +37,31 @@ export const AuctionPage = Html.component(AuctionPageLogic)
               .attr('role', 'alert')
               .attrs(stylex.attrs(surface.card, styles.failure))
               .children("This auction couldn't be loaded."),
-          onSuccess: ({ value: view }) =>
-            h.div
-              .attrs(stylex.attrs(surface.page, animations.enter))
-              .children(
-                h.header
-                  .attrs(stylex.attrs(styles.intro))
-                  .children(
-                    view.phase._tag === 'Waiting'
-                      ? h.span
-                          .attrs(stylex.attrs(surface.badge))
-                          .children(h.span.attrs(stylex.attrs(surface.dot)), 'Waiting to start')
-                      : view.phase._tag === 'Open'
-                        ? h.span
-                            .attrs(stylex.attrs(surface.badge, surface.live))
-                            .children(
-                              h.span.attrs(stylex.attrs(surface.dot, animations.breathe)),
-                              'Live',
-                            )
-                        : h.span.attrs(stylex.attrs(surface.badge)).children('Auction ended'),
-                    h.h1.attrs(stylex.attrs(surface.title)).children(view.title),
-                  ),
-                view.phase._tag === 'Waiting'
-                  ? Waiting(h, { props: { view } })
-                  : view.phase._tag === 'Open'
-                    ? Live(h, { props: { view, phase: view.phase } })
-                    : Sold(h, { props: { view, bids: view.phase.bids } }),
+          onSuccess: ({ value: { phase, ...auction } }) =>
+            h.div.attrs(stylex.attrs(surface.page, animations.enter)).children(
+              h.header.attrs(stylex.attrs(styles.intro)).children(
+                AuctionPhase.match(phase, {
+                  Waiting: () =>
+                    h.span
+                      .attrs(stylex.attrs(surface.badge))
+                      .children(h.span.attrs(stylex.attrs(surface.dot)), 'Waiting to start'),
+                  Open: () =>
+                    h.span
+                      .attrs(stylex.attrs(surface.badge, surface.live))
+                      .children(
+                        h.span.attrs(stylex.attrs(surface.dot, animations.breathe)),
+                        'Live',
+                      ),
+                  Closed: () => h.span.attrs(stylex.attrs(surface.badge)).children('Auction ended'),
+                }),
+                h.h1.attrs(stylex.attrs(surface.title)).children(auction.title),
               ),
+              AuctionPhase.match(phase, {
+                Waiting: () => Waiting(h, { props: { auction } }),
+                Open: (phase) => Live(h, { props: { auction, phase } }),
+                Closed: (phase) => Closed(h, { props: { auction, phase } }),
+              }),
+            ),
         }),
       ),
   })

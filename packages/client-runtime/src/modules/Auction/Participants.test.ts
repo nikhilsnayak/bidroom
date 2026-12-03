@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { AuctionRole } from '@sellmylot/contracts/modules/Auction/Schemas';
 
-import { asha, bid, openAuction, ravi } from './Fixtures.ts';
+import { asha, bid, ravi } from './Fixtures.ts';
 import { standingOf } from './Participants.ts';
 
-const asAsha = openAuction(AuctionRole.cases.Bidder.make({ bidderId: asha }));
+const asAsha = AuctionRole.cases.Bidder.make({ bidderId: asha });
 
 describe('Participants', () => {
   it('tells a bidder where they stand', () => {

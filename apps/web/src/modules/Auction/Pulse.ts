@@ -1,7 +1,11 @@
-import { OpenPhase } from '@sellmylot/client-runtime/modules/Auction/LiveLogic';
 import { isMe } from '@sellmylot/client-runtime/modules/Auction/Participants';
 import { deadlineOf, softClose } from '@sellmylot/contracts/modules/Auction/Rules';
-import { type AcceptedBid, AuctionView } from '@sellmylot/contracts/modules/Auction/Schemas';
+import {
+  type AcceptedBid,
+  AuctionRole,
+  AuctionTerms,
+  OpenPhase,
+} from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { DateTime, Duration, Option, Schema } from 'effect';
 import { Html } from 'effect/ui/html';
@@ -17,7 +21,8 @@ const at = (bid: AcceptedBid) => DateTime.toEpochMillis(bid.at);
 export const Pulse = Html.component({
   name: 'Pulse',
   props: Schema.Struct({
-    view: AuctionView,
+    terms: AuctionTerms,
+    role: AuctionRole,
     phase: OpenPhase,
     now: Schema.OptionFromNullOr(Schema.DateTimeUtcFromMillis),
   }),
@@ -27,10 +32,10 @@ export const Pulse = Html.component({
   init: () => ({}),
   update: ($) => $.model,
   view: (h) => {
-    const { view, phase, now } = h.props;
-    const { startingPrice, minimumRaise } = view.terms;
+    const { terms, role, phase, now } = h.props;
+    const { startingPrice, minimumRaise } = terms;
     const bids = phase.bids.toReversed();
-    const deadline = DateTime.toEpochMillis(deadlineOf(view.terms, phase));
+    const deadline = DateTime.toEpochMillis(deadlineOf(terms, phase));
     const opened = DateTime.toEpochMillis(phase.opened);
     const end = deadline + Duration.toMillis(softClose);
     const x = (time: number) => INSET + ((time - opened) / (end - opened)) * (WIDTH - 2 * INSET);
@@ -86,7 +91,7 @@ export const Pulse = Html.component({
           ...bids.map((bid) => {
             const cx = x(at(bid));
             const cy = y(bid.amount);
-            const mine = isMe(view, bid.bidderId);
+            const mine = isMe(role, bid.bidderId);
             return bid === leader
               ? h.rect
                   .key(bid.id)

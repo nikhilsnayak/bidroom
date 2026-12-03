@@ -1,15 +1,17 @@
+import { isLeader } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   type AcceptedBid,
-  type AuctionView,
+  type AuctionRole,
+  type Bidder,
   BidderId,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { UiSchema } from 'effect/ui';
 
-export const isMe = (view: AuctionView, bidderId: BidderId) =>
-  view.role._tag === 'Bidder' && view.role.bidderId === bidderId;
+export const isMe = (role: AuctionRole, bidderId: BidderId) =>
+  role._tag === 'Bidder' && role.bidderId === bidderId;
 
-export const nameOf = (view: AuctionView, bidderId: BidderId) =>
-  view.bidders.find(({ id }) => id === bidderId)?.name ?? 'Someone';
+export const nameOf = (bidders: ReadonlyArray<Bidder>, bidderId: BidderId) =>
+  bidders.find(({ id }) => id === bidderId)?.name ?? 'Someone';
 
 export const Standing = UiSchema.TaggedEnum({
   NoBids: {},
@@ -19,17 +21,15 @@ export const Standing = UiSchema.TaggedEnum({
 });
 export type Standing = typeof Standing.Type;
 
-export const standingOf = (
-  view: AuctionView,
-  [top, ...earlier]: ReadonlyArray<AcceptedBid>,
-): Standing => {
+export const standingOf = (role: AuctionRole, bids: ReadonlyArray<AcceptedBid>): Standing => {
+  const [top] = bids;
   if (top === undefined) {
     return Standing.NoBids();
   }
-  if (isMe(view, top.bidderId)) {
+  if (role._tag === 'Bidder' && isLeader(bids, role.bidderId)) {
     return Standing.Leading();
   }
-  return earlier.some(({ bidderId }) => isMe(view, bidderId))
+  return bids.some(({ bidderId }) => isMe(role, bidderId))
     ? Standing.Outbid({ leader: top.bidderId })
     : Standing.Trailing({ leader: top.bidderId });
 };

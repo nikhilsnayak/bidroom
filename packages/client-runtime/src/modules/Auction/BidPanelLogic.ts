@@ -3,8 +3,7 @@ import { minimumBid } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
   AuctionId,
-  type AuctionTerms,
-  AuctionView,
+  AuctionTerms,
   BidId,
   Rupees,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
@@ -21,7 +20,6 @@ import {
   withRequestPolicy,
 } from '../../AppRpcClient.ts';
 import { formatRupees } from './Format.ts';
-import { standingOf } from './Participants.ts';
 
 export const PlaceBidFailure = Schema.Union([PlaceBidError, RequestError]);
 export type PlaceBidFailure = typeof PlaceBidFailure.Type;
@@ -95,15 +93,12 @@ export const bidChoices = (terms: AuctionTerms, bids: ReadonlyArray<AcceptedBid>
 
 const topBidOf = (bids: ReadonlyArray<AcceptedBid>) => Option.fromNullishOr(bids[0]?.id);
 
-export const canBid = (view: AuctionView, bids: ReadonlyArray<AcceptedBid>, expired: boolean) =>
-  standingOf(view, bids)._tag !== 'Leading' && !expired;
-
-export const BidStatus = UiSchema.TaggedEnum({
+const BidStatus = UiSchema.TaggedEnum({
   Ready: {},
   Busy: {},
   Failed: { error: PlaceBidFailure },
 });
-export type BidStatus = typeof BidStatus.Type;
+type BidStatus = typeof BidStatus.Type;
 
 export const bidStatus = (
   bidding: Bidding,
@@ -127,9 +122,10 @@ export const bidStatus = (
 export const BidPanelLogic = Component.define({
   name: 'BidPanel',
   props: Schema.Struct({
-    view: AuctionView,
+    auctionId: AuctionId,
+    terms: AuctionTerms,
     bids: Schema.Array(AcceptedBid),
-    expired: Schema.Boolean,
+    answering: Schema.OptionFromNullOr(Schema.String),
   }),
   model: Schema.Struct({ bidding: Bidding }),
   message: BidPanelMessage,
@@ -138,13 +134,12 @@ export const BidPanelLogic = Component.define({
   init: () => ({ bidding: Bidding.Idle() }),
   update: {
     RequestedBid: ($, { amount }) => {
-      const { view, bids, expired } = $.props;
-      return canBid(view, bids, expired) &&
-        bidStatus($.model.bidding, view.terms, bids)._tag !== 'Busy'
-        ? $.evolve({ bidding: () => Bidding.Placing({ over: topBidOf(bids) }) }).run(
-            PlaceBid.make({ auctionId: view.auctionId, amount }),
-          )
-        : $.model;
+      const { auctionId, terms, bids } = $.props;
+      return bidStatus($.model.bidding, terms, bids)._tag === 'Busy'
+        ? $.model
+        : $.evolve({ bidding: () => Bidding.Placing({ over: topBidOf(bids) }) }).run(
+            PlaceBid.make({ auctionId, amount }),
+          );
     },
     SucceededBid: ($) => {
       const { bidding } = $.model;
@@ -153,8 +148,8 @@ export const BidPanelLogic = Component.define({
         : $.model;
     },
     FailedBid: ($, { error }) => {
-      const { view, bids } = $.props;
-      const next = error._tag === 'BidTooLow' ? error.minimum : minimumBid(view.terms, bids);
+      const { terms, bids } = $.props;
+      const next = error._tag === 'BidTooLow' ? error.minimum : minimumBid(terms, bids);
       return $.model.bidding._tag === 'Placing'
         ? $.evolve({ bidding: () => Bidding.Failed({ next, error }) })
         : $.model;

@@ -1,5 +1,3 @@
-import { isMe, nameOf } from '@sellmylot/client-runtime/modules/Auction/Participants';
-import { AuctionView, BidderId } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
 import { Html } from 'effect/ui/html';
@@ -9,16 +7,14 @@ import { colors, radii, space, text } from '#theme/tokens.stylex.ts';
 
 export const Person = Html.component({
   name: 'Person',
-  props: Schema.Struct({ view: AuctionView, bidderId: BidderId }),
+  props: Schema.Struct({ name: Schema.String, me: Schema.Boolean }),
   model: Schema.Struct({}),
   message: Schema.Never,
 }).make({
   init: () => ({}),
   update: ($) => $.model,
   view: (h) => {
-    const { view, bidderId } = h.props;
-    const name = nameOf(view, bidderId);
-    const me = isMe(view, bidderId);
+    const { name, me } = h.props;
     return h.span.attrs(stylex.attrs(styles.person)).children(
       h.span
         .attr('aria-hidden', 'true')

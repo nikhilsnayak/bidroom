@@ -7,32 +7,22 @@ import {
   placeBidErrorMessage,
 } from '@sellmylot/client-runtime/modules/Auction/BidPanelLogic';
 import { formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
-import { nameOf, standingOf } from '@sellmylot/client-runtime/modules/Auction/Participants';
 import * as stylex from '@stylexjs/stylex';
+import { Option } from 'effect';
 import { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { Button } from 'effect/ui/kit';
 
 import { button, field } from '#theme/controls.ts';
 import { surface } from '#theme/surfaces.ts';
-import { radii, space } from '#theme/tokens.stylex.ts';
+import { space } from '#theme/tokens.stylex.ts';
 
 export const BidPanel = Html.component(BidPanelLogic)
   .make({
     view: (h, model) => {
-      const { view, bids, expired } = h.props;
-      const standing = standingOf(view, bids);
-      if (standing._tag === 'Leading') {
-        return h.p
-          .attrs(stylex.attrs(surface.notice))
-          .children(`You'll be able to bid again if someone goes above you.`);
-      }
-      if (expired) {
-        return h.p.attrs(stylex.attrs(surface.notice)).children('Time is up. Closing the auction…');
-      }
-      const [next, ...jumps] = bidChoices(view.terms, bids);
-      const answering = standing._tag === 'Outbid' ? nameOf(view, standing.leader) : undefined;
-      const status = bidStatus(model.bidding, view.terms, bids);
+      const { terms, bids, answering } = h.props;
+      const [next, ...jumps] = bidChoices(terms, bids);
+      const status = bidStatus(model.bidding, terms, bids);
       const placing = status._tag === 'Busy';
       return h.div.attrs(stylex.attrs(styles.action)).children(
         Button(h, {
@@ -45,9 +35,10 @@ export const BidPanel = Html.component(BidPanelLogic)
           .children(
             placing
               ? 'Placing bid…'
-              : answering === undefined
-                ? `Bid ${formatRupees(next)}`
-                : `Answer ${answering} · ${formatRupees(next)}`,
+              : Option.match(answering, {
+                  onNone: () => `Bid ${formatRupees(next)}`,
+                  onSome: (leader) => `Answer ${leader} · ${formatRupees(next)}`,
+                }),
           ),
         h.div
           .attr('role', 'group')
@@ -61,14 +52,7 @@ export const BidPanel = Html.component(BidPanelLogic)
                 onPress: BidPanelMessage.RequestedBid({ amount }),
               })
                 .key(`jump-${index}`)
-                .attrs(
-                  stylex.attrs(
-                    button.base,
-                    button.secondary,
-                    styles.jump,
-                    placing && button.disabled,
-                  ),
-                )
+                .attrs(stylex.attrs(button.base, button.secondary, placing && button.disabled))
                 .children(formatRupees(amount)),
             ),
           ),
@@ -90,5 +74,4 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: space.xs,
   },
-  jump: { borderRadius: radii.control },
 });

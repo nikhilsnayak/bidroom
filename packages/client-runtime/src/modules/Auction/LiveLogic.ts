@@ -1,14 +1,11 @@
 import { deadlineOf } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
-  AuctionPhase,
+  AuctionDetails,
   type AuctionTerms,
-  AuctionView,
+  OpenPhase,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { DateTime, Duration, Option, Schema, Stream } from 'effect';
 import { Component, Subscription, UiSchema } from 'effect/ui';
-
-export const OpenPhase = AuctionPhase.cases.Open;
-export type OpenPhase = typeof OpenPhase.Type;
 
 export const LiveMessage = UiSchema.TaggedEnum({
   Ticked: { now: Schema.DateTimeUtcFromMillis },
@@ -29,7 +26,7 @@ export const extendedClock = (terms: AuctionTerms, phase: OpenPhase) =>
 
 export const LiveLogic = Component.define({
   name: 'Live',
-  props: Schema.Struct({ view: AuctionView, phase: OpenPhase }),
+  props: Schema.Struct({ auction: AuctionDetails, phase: OpenPhase }),
   model: Schema.Struct({ now: Schema.OptionFromNullOr(Schema.DateTimeUtcFromMillis) }),
   message: LiveMessage,
 }).logic({
@@ -37,15 +34,13 @@ export const LiveLogic = Component.define({
   update: {
     Ticked: ($, { now }) => $.evolve({ now: () => Option.some(now) }),
   },
-  subscriptions: ({ props }) => [
+  subscriptions: () => [
     Subscription.make(
       'clock',
-      DateTime.toEpochMillis(deadlineOf(props.view.terms, props.phase)),
-      () =>
-        Stream.tick('200 millis').pipe(
-          Stream.mapEffect(() => DateTime.now),
-          Stream.map((now) => LiveMessage.Ticked({ now })),
-        ),
+      Stream.tick('200 millis').pipe(
+        Stream.mapEffect(() => DateTime.now),
+        Stream.map((now) => LiveMessage.Ticked({ now })),
+      ),
     ),
   ],
 });

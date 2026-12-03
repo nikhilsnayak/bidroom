@@ -1,5 +1,6 @@
 import { formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
-import { AcceptedBid, AuctionView } from '@sellmylot/contracts/modules/Auction/Schemas';
+import { isMe, nameOf } from '@sellmylot/client-runtime/modules/Auction/Participants';
+import { AcceptedBid, AuctionDetails } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
 import { Html } from 'effect/ui/html';
@@ -8,12 +9,13 @@ import { animations } from '#theme/motion.ts';
 import { surface } from '#theme/surfaces.ts';
 import { colors, space } from '#theme/tokens.stylex.ts';
 
+import { CardHeader } from './CardHeader.ts';
 import { Person } from './Person.ts';
 
 export const BidList = Html.component({
   name: 'BidList',
   props: Schema.Struct({
-    view: AuctionView,
+    auction: AuctionDetails,
     bids: Schema.Array(AcceptedBid),
     empty: Schema.String,
   }),
@@ -23,20 +25,11 @@ export const BidList = Html.component({
   init: () => ({}),
   update: ($) => $.model,
   view: (h) => {
-    const { view, bids, empty } = h.props;
-    return h.section.attrs(stylex.attrs(surface.card, bids.length > 0 && surface.shrink)).children(
-      h.div
-        .attrs(stylex.attrs(surface.cardHeader))
-        .children(
-          h.h2
-            .attrs(stylex.attrs(surface.cardTitle))
-            .children(
-              'Bids',
-              h.span.attrs(stylex.attrs(surface.badge)).children(String(bids.length)),
-            ),
-          view.presence.spectators > 0 &&
-            h.p.attrs(stylex.attrs(surface.muted)).children(`${view.presence.spectators} watching`),
-        ),
+    const { auction, bids, empty } = h.props;
+    return h.section.attrs(stylex.attrs(surface.card, bids.length > 0 && styles.shrink)).children(
+      CardHeader(h, {
+        props: { title: 'Bids', count: bids.length, spectators: auction.presence.spectators },
+      }),
       bids.length === 0
         ? h.p.attrs(stylex.attrs(surface.muted)).children(empty)
         : h.ol
@@ -48,7 +41,13 @@ export const BidList = Html.component({
                   .key(bid.id)
                   .attrs(stylex.attrs(surface.row, animations.enter))
                   .children(
-                    Person(h, { key: bid.id, props: { view, bidderId: bid.bidderId } }),
+                    Person(h, {
+                      key: bid.id,
+                      props: {
+                        name: nameOf(auction.bidders, bid.bidderId),
+                        me: isMe(auction.role, bid.bidderId),
+                      },
+                    }),
                     h.span
                       .attrs(stylex.attrs(styles.amount, index === 0 && styles.top))
                       .children(formatRupees(bid.amount)),
@@ -60,6 +59,7 @@ export const BidList = Html.component({
 });
 
 const styles = stylex.create({
+  shrink: { display: 'flex', flexDirection: 'column', minHeight: 0 },
   scroll: {
     flex: '0 1 auto',
     minHeight: 0,

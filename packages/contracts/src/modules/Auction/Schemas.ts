@@ -78,19 +78,27 @@ export const AuctionPhase = Schema.TaggedUnion({
 });
 export type AuctionPhase = typeof AuctionPhase.Type;
 
+export const OpenPhase = AuctionPhase.cases.Open;
+export type OpenPhase = typeof OpenPhase.Type;
+
+export const ClosedPhase = AuctionPhase.cases.Closed;
+export type ClosedPhase = typeof ClosedPhase.Type;
+
 export const Presence = Schema.Struct({
   bidders: Schema.Array(BidderId),
   spectators: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 export type Presence = typeof Presence.Type;
 
-export const AuctionView = Schema.Struct({
+export const AuctionDetails = Schema.Struct({
   auctionId: AuctionId,
   title: AuctionTitle,
   terms: AuctionTerms,
   bidders: Schema.Array(Bidder),
   role: AuctionRole,
-  phase: AuctionPhase,
   presence: Presence,
 });
+export type AuctionDetails = typeof AuctionDetails.Type;
+
+export const AuctionView = Schema.Struct({ ...AuctionDetails.fields, phase: AuctionPhase });
 export type AuctionView = typeof AuctionView.Type;
