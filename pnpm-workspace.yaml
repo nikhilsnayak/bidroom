@@ -6,7 +6,7 @@ packages:
 catalogMode: prefer
 
 catalog:
-  '@alchemy.run/cloudflare': 2.0.0-beta.87
+  '@alchemy.run/cloudflare': 2.0.0-beta.88
   '@effect/platform-cloudflare': 4.2.0
   '@effect/platform-node': 4.2.0
   '@effect/sql-sqlite-node': 4.2.0
@@ -16,7 +16,7 @@ catalog:
   '@stylexjs/stylex': 0.19.2
   '@stylexjs/unplugin': 0.19.2
   '@types/node': 26.6.11
-  alchemy: 2.0.0-beta.87
+  alchemy: 2.0.0-beta.88
   effect: 4.2.0
   typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
@@ -34,5 +34,19 @@ minimumReleaseAgeExclude:
   - '@effect/vitest@4.2.0'
   - effect@4.2.0
   - '@effect/sql-sqlite-do@4.2.0'
+  - '@alchemy.run/acme@2.0.0-beta.88'
+  - '@alchemy.run/cloudflare-runtime@2.0.0-beta.88'
+  - '@alchemy.run/cloudflare@2.0.0-beta.88'
+  - '@alchemy.run/docker@2.0.0-beta.88'
+  - '@alchemy.run/node-utils@2.0.0-beta.88'
+  - '@alchemy.run/sql@2.0.0-beta.88'
+  - '@distilled.cloud/acme@1.0.0-rc.23'
+  - '@distilled.cloud/aws4signer@1.0.0-rc.23'
+  - '@distilled.cloud/aws@1.0.0-rc.23'
+  - '@distilled.cloud/cloudflare@1.0.0-rc.23'
+  - '@distilled.cloud/core@1.0.0-rc.23'
+  - '@distilled.cloud/iceberg@1.0.0-rc.23'
+  - '@distilled.cloud/s3@1.0.0-rc.23'
+  - alchemy@2.0.0-beta.88
 patchedDependencies:
   '@effect/platform-cloudflare@4.2.0': patches/@effect__platform-cloudflare@4.2.0.patch

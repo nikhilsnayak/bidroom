@@ -15,7 +15,7 @@ export default class Backend extends Cloudflare.Worker<Backend>()(
   'Backend',
   {
     main: import.meta.url,
-    compatibility: { date: '2026-10-26', flags: ['new_module_registry'] },
+    compatibility: { date: '2026-11-17' },
     dev: { port: 1337, strictPort: true },
   },
   Effect.gen(function* () {
