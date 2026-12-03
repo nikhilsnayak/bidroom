@@ -87,10 +87,29 @@ index c3be43e1381732b982ae2f6c41d2e60be58864b4..8ec2125906496eaf7f58cc9cf41f6797
    // Drop the build's memo map so a Layer the user provides inside a
    // handler builds per event instead of sharing one instance pinned to
 diff --git a/dist/internal/entityRuntime.js b/dist/internal/entityRuntime.js
-index fe9931d49b62663ffefeebc01031e238cc82508f..723f970ebfa68a77d2921f76dbcec2757ef5330c 100644
+index fe9931d49b62663ffefeebc01031e238cc82508f..3d19ba7a7b2a626771ef98bc870900a97ae3b555 100644
 --- a/dist/internal/entityRuntime.js
 +++ b/dist/internal/entityRuntime.js
-@@ -386,7 +386,7 @@ export const makeEntityManager = options => {
+@@ -7,6 +7,7 @@ import * as Reply from "effect/cluster/Reply";
+ import * as RunnerAddress from "effect/cluster/RunnerAddress";
+ import * as Context from "effect/Context";
+ import * as Deferred from "effect/Deferred";
++import * as Duration from "effect/Duration";
+ import * as Effect from "effect/Effect";
+ import * as Exit from "effect/Exit";
+ import * as Fiber from "effect/Fiber";
+@@ -322,6 +323,10 @@ const success = (requestId, replies) => ({
+   requestId,
+   replies
+ });
++// A stream chunk a caller never acknowledges means the caller is gone: a
++// Worker whose client disconnected cannot reach the Durable Object to
++// interrupt, so a non-persisted stream would otherwise wait forever.
++const streamAckTimeout = /*#__PURE__*/Duration.seconds(10);
+ const unlimitedHandlerPermit = {
+   acquire: identity,
+   pause: identity
+@@ -386,7 +391,7 @@ export const makeEntityManager = options => {
    // Bounded set of interrupted client ids for early arrivals and in-flight redeliveries.
    const interruptedRequests = new Map();
    const replyRegistry = makeReplyRegistry();
@@ -99,6 +118,20 @@ index fe9931d49b62663ffefeebc01031e238cc82508f..723f970ebfa68a77d2921f76dbcec275
    // Every mailbox write runs in its own storage transaction and waits for any
    // open user transaction, so a user rollback cannot take a reply with it.
    const write = effect => entitySql.guard(withTransaction(storage, effect));
+@@ -600,7 +605,12 @@ export const makeEntityManager = options => {
+           text: encoded,
+           terminal: false
+         });
+-        if (offered) yield* permit.pause(Deferred.await(acknowledged));else session.ack = undefined;
++        if (offered) {
++          yield* permit.pause(persisted ? Deferred.await(acknowledged) : Effect.timeoutOrElse(Deferred.await(acknowledged), {
++            duration: streamAckTimeout,
++            orElse: () => Effect.interrupt
++          }));
++        } else session.ack = undefined;
+       } else {
+         yield* Queue.offer(queue, {
+           text: encoded,
 diff --git a/dist/internal/entitySql.js b/dist/internal/entitySql.js
 index 42d57c1ae84b2c1a80d25fb2cd77da0f16199797..b552bc6f738272cb1471b74d82a192381831bbd9 100644
 --- a/dist/internal/entitySql.js
@@ -124,3 +157,46 @@ index 42d57c1ae84b2c1a80d25fb2cd77da0f16199797..b552bc6f738272cb1471b74d82a19238
      // Nested transactions reuse the outer storage transaction, so only the
      // outermost one takes the gate.
      const withTransaction = client.withTransaction;
+diff --git a/src/internal/entityRuntime.ts b/src/internal/entityRuntime.ts
+index 19fe5780880ebbb2ecbea5a6cb5da333668c243b..093ac700881640cdf4de025ac0f3ca6e5f0e6b37 100644
+--- a/src/internal/entityRuntime.ts
++++ b/src/internal/entityRuntime.ts
+@@ -10,6 +10,7 @@ import * as Reply from "effect/cluster/Reply"
+ import * as RunnerAddress from "effect/cluster/RunnerAddress"
+ import * as Context from "effect/Context"
+ import * as Deferred from "effect/Deferred"
++import * as Duration from "effect/Duration"
+ import * as Effect from "effect/Effect"
+ import * as Exit from "effect/Exit"
+ import * as Fiber from "effect/Fiber"
+@@ -541,6 +542,11 @@ interface HandlerPermit {
+   readonly pause: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
+ }
+ 
++// A stream chunk a caller never acknowledges means the caller is gone: a
++// Worker whose client disconnected cannot reach the Durable Object to
++// interrupt, so a non-persisted stream would otherwise wait forever.
++const streamAckTimeout = Duration.seconds(10)
++
+ const unlimitedHandlerPermit: HandlerPermit = { acquire: identity, pause: identity }
+ 
+ /**
+@@ -955,8 +961,16 @@ export const makeEntityManager = (options: EntityManagerOptions): EntityManager
+         // A false offer means the session was interrupted and the queue
+         // ended; awaiting the acknowledgement would then never resume.
+         const offered = yield* Queue.offer(queue, { text: encoded, terminal: false })
+-        if (offered) yield* permit.pause(Deferred.await(acknowledged))
+-        else session.ack = undefined
++        if (offered) {
++          yield* permit.pause(
++            persisted
++              ? Deferred.await(acknowledged)
++              : Effect.timeoutOrElse(Deferred.await(acknowledged), {
++                duration: streamAckTimeout,
++                orElse: () => Effect.interrupt
++              })
++          )
++        } else session.ack = undefined
+       } else {
+         yield* Queue.offer(queue, { text: encoded, terminal: true })
+       }
