@@ -38,7 +38,7 @@ describe('CreateAuctionPageLogic', () => {
       const s = yield* Story.make(CreateAuctionPageLogic, {});
       s.send(CreateAuctionPageMessage.UpdatedField({ field: 'title', value: '   ' }))
         .send(CreateAuctionPageMessage.UpdatedField({ field: 'minimumRaise', value: '0.5' }))
-        .send(CreateAuctionPageMessage.SubmittedForm())
+        .send(CreateAuctionPageMessage.RequestedCreate())
         .expectNone();
 
       const fields = AuctionForm.validate(s.model.form).fields;
@@ -55,7 +55,7 @@ describe('CreateAuctionPageLogic', () => {
       const s = yield* filledIn;
       s.send(CreateAuctionPageMessage.UpdatedField({ field: 'startingPrice', value: '10000001' }))
         .send(CreateAuctionPageMessage.UpdatedField({ field: 'minutes', value: '1441' }))
-        .send(CreateAuctionPageMessage.SubmittedForm())
+        .send(CreateAuctionPageMessage.RequestedCreate())
         .expectNone();
 
       const { startingPrice, minutes } = AuctionForm.validate(s.model.form).fields;
@@ -71,50 +71,47 @@ describe('CreateAuctionPageLogic', () => {
   it.effect('creates an auction from the decoded terms and announces it', () =>
     Effect.gen(function* () {
       const s = yield* filledIn;
-      s.send(CreateAuctionPageMessage.SubmittedForm()).expectExact(CreateAuction);
+      s.send(CreateAuctionPageMessage.RequestedCreate()).expectExact(CreateAuction);
 
       assert.deepStrictEqual(s.pending[0]?.command.args, {
         title: 'Vintage lamp',
         terms: waitingAuction().terms,
       });
-      s.resolve(
-        CreateAuction,
-        CreateAuctionPageMessage.SucceededCreateAuction({ auctionId }),
-      ).emitted(CreateAuctionPageEvents.CreatedAuction({ auctionId }));
+      s.resolve(CreateAuction, CreateAuctionPageMessage.SucceededCreate({ auctionId })).emitted(
+        CreateAuctionPageEvents.CreatedAuction({ auctionId }),
+      );
     }),
   );
 
-  it.effect('ignores a second submit while saving', () =>
+  it.effect('ignores a second submit while creating', () =>
     Effect.gen(function* () {
       const s = yield* filledIn;
-      s.send(CreateAuctionPageMessage.SubmittedForm())
+      s.send(CreateAuctionPageMessage.RequestedCreate())
         .expectExact(CreateAuction)
         .keepPending(CreateAuction)
-        .send(CreateAuctionPageMessage.SubmittedForm());
+        .send(CreateAuctionPageMessage.RequestedCreate());
       assert.strictEqual(s.pending.length, 1);
-      s.resolve(
-        CreateAuction,
-        CreateAuctionPageMessage.SucceededCreateAuction({ auctionId }),
-      ).emitted(CreateAuctionPageEvents.CreatedAuction({ auctionId }));
+      s.resolve(CreateAuction, CreateAuctionPageMessage.SucceededCreate({ auctionId })).emitted(
+        CreateAuctionPageEvents.CreatedAuction({ auctionId }),
+      );
     }),
   );
 
   it.effect('keeps the form when the server fails and lets the user try again', () =>
     Effect.gen(function* () {
       const s = yield* filledIn;
-      s.send(CreateAuctionPageMessage.SubmittedForm()).resolve(
+      s.send(CreateAuctionPageMessage.RequestedCreate()).resolve(
         CreateAuction,
-        CreateAuctionPageMessage.FailedCreateAuction({
+        CreateAuctionPageMessage.FailedCreate({
           error: new InternalServerError({ errorId }),
         }),
       );
       assert.strictEqual(s.model.form.values.title, '  Vintage lamp ');
       assert.strictEqual(s.model.submission._tag, 'Failed');
-      s.send(CreateAuctionPageMessage.SubmittedForm()).expectExact(CreateAuction);
-      s.resolve(
-        CreateAuction,
-        CreateAuctionPageMessage.SucceededCreateAuction({ auctionId }),
-      ).emitted(CreateAuctionPageEvents.CreatedAuction({ auctionId }));
+      s.send(CreateAuctionPageMessage.RequestedCreate()).expectExact(CreateAuction);
+      s.resolve(CreateAuction, CreateAuctionPageMessage.SucceededCreate({ auctionId })).emitted(
+        CreateAuctionPageEvents.CreatedAuction({ auctionId }),
+      );
     }),
   );
 });
@@ -179,7 +176,7 @@ describe('CreateAuction', () => {
       );
       yield* TestClock.adjust('1 second');
       const message = yield* Fiber.join(fiber);
-      assert(message._tag === 'SucceededCreateAuction');
+      assert(message._tag === 'SucceededCreate');
       const { auctionId } = message;
 
       assert.strictEqual(attempts.length, 2);
@@ -198,7 +195,7 @@ describe('CreateAuction', () => {
         }),
       );
 
-      assert(message._tag === 'FailedCreateAuction');
+      assert(message._tag === 'FailedCreate');
       assert.instanceOf(message.error, AuctionIdTaken);
       assert.strictEqual(attempts, 1);
     }),

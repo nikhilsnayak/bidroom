@@ -35,7 +35,7 @@ export const placeBidErrorMessage = (error: PlaceBidFailure) => {
     case 'NotABidder':
       return 'Join the auction to bid.';
     case 'AuctionNotFound':
-      return 'This auction no longer exists.';
+      return "This auction doesn't exist.";
     case 'BidIdReused':
       return 'Something went wrong. Try again.';
     default:
@@ -79,7 +79,7 @@ const TopBid = Schema.OptionFromNullOr(BidId);
 
 const Bidding = UiSchema.TaggedEnum({
   Idle: {},
-  Placing: { over: TopBid },
+  Busy: { over: TopBid },
   Placed: { over: TopBid },
   Failed: { next: Rupees, error: PlaceBidFailure },
 });
@@ -108,7 +108,7 @@ export const bidStatus = (
   switch (bidding._tag) {
     case 'Idle':
       return BidStatus.Ready();
-    case 'Placing':
+    case 'Busy':
       return BidStatus.Busy();
     case 'Placed':
       return Equal.equals(bidding.over, topBidOf(bids)) ? BidStatus.Busy() : BidStatus.Ready();
@@ -137,20 +137,20 @@ export const BidPanelLogic = Component.define({
       const { auctionId, terms, bids } = $.props;
       return bidStatus($.model.bidding, terms, bids)._tag === 'Busy'
         ? $.model
-        : $.evolve({ bidding: () => Bidding.Placing({ over: topBidOf(bids) }) }).run(
+        : $.evolve({ bidding: () => Bidding.Busy({ over: topBidOf(bids) }) }).run(
             PlaceBid.make({ auctionId, amount }),
           );
     },
     SucceededBid: ($) => {
       const { bidding } = $.model;
-      return bidding._tag === 'Placing'
+      return bidding._tag === 'Busy'
         ? $.evolve({ bidding: () => Bidding.Placed({ over: bidding.over }) })
         : $.model;
     },
     FailedBid: ($, { error }) => {
       const { terms, bids } = $.props;
       const next = error._tag === 'BidTooLow' ? error.minimum : minimumBid(terms, bids);
-      return $.model.bidding._tag === 'Placing'
+      return $.model.bidding._tag === 'Busy'
         ? $.evolve({ bidding: () => Bidding.Failed({ next, error }) })
         : $.model;
     },

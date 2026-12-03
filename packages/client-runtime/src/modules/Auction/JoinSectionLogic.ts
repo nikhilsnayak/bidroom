@@ -36,7 +36,7 @@ export type JoinAuctionFailure = typeof JoinAuctionFailure.Type;
 export const joinAuctionErrorMessage = (error: JoinAuctionFailure) => {
   switch (error._tag) {
     case 'AuctionNotFound':
-      return 'This auction no longer exists.';
+      return "This auction doesn't exist.";
     case 'AuctionClosed':
       return 'This auction has ended.';
     case 'HostCannotJoin':
@@ -50,7 +50,7 @@ export const joinAuctionErrorMessage = (error: JoinAuctionFailure) => {
 
 export const JoinSectionMessage = UiSchema.TaggedEnum({
   UpdatedName: { value: Schema.String },
-  SubmittedJoin: {},
+  RequestedJoin: {},
   SucceededJoin: {},
   FailedJoin: { error: JoinAuctionFailure },
 });
@@ -79,7 +79,7 @@ export const JoinSectionLayer = JoinAuction.layer;
 
 const Joining = UiSchema.TaggedEnum({
   Idle: {},
-  Saving: {},
+  Busy: {},
   Joined: {},
   Failed: { error: JoinAuctionFailure },
 });
@@ -107,7 +107,7 @@ export const JoinSectionLogic = Component.define({
             form: (form) => JoinForm.change(form, 'name', value),
             joining: () => Joining.Idle(),
           }),
-    SubmittedJoin: ($) => {
+    RequestedJoin: ($) => {
       if (isJoinLocked($.model.joining)) {
         return $.model;
       }
@@ -117,7 +117,7 @@ export const JoinSectionLogic = Component.define({
         {
           onNone: () => $.evolve({ form: () => form }),
           onSome: (name) =>
-            $.evolve({ form: () => form, joining: () => Joining.Saving() }).run(
+            $.evolve({ form: () => form, joining: () => Joining.Busy() }).run(
               JoinAuction.make({ auctionId: $.props.auctionId, name }),
             ),
         },

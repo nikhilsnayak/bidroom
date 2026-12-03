@@ -12,6 +12,7 @@
     "test": "vp test"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "catalog:",
     "@sellmylot/client-runtime": "workspace:*",
     "@sellmylot/contracts": "workspace:*",
     "@stylexjs/stylex": "catalog:",

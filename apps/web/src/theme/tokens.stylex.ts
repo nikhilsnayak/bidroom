@@ -19,7 +19,7 @@ export const colors = stylex.defineVars({
 });
 
 export const fonts = stylex.defineVars({
-  sans: "'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  sans: "'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
 });
 
 export const text = stylex.defineVars({
@@ -38,8 +38,6 @@ export const space = stylex.defineVars({
   sm: '0.75rem',
   md: '1rem',
   lg: '1.5rem',
-  xl: '2rem',
-  xxl: '4rem',
 });
 
 export const radii = stylex.defineVars({

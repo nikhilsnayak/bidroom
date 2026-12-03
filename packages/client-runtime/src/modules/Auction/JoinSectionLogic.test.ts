@@ -13,7 +13,7 @@ describe('JoinSectionLogic', () => {
     Effect.gen(function* () {
       const s = yield* join;
       s.send(JoinSectionMessage.UpdatedName({ value: '  ' }))
-        .send(JoinSectionMessage.SubmittedJoin())
+        .send(JoinSectionMessage.RequestedJoin())
         .expectNone();
       assert.strictEqual(JoinForm.validate(s.model.form).fields.name._tag, 'Invalid');
     }),
@@ -23,7 +23,7 @@ describe('JoinSectionLogic', () => {
     Effect.gen(function* () {
       const s = yield* join;
       s.send(JoinSectionMessage.UpdatedName({ value: ' Asha ' }))
-        .send(JoinSectionMessage.SubmittedJoin())
+        .send(JoinSectionMessage.RequestedJoin())
         .expectExact(JoinAuction);
       assert.deepStrictEqual(s.pending[0]?.command.args, { auctionId, name: 'Asha' });
       s.resolve(JoinAuction, JoinSectionMessage.SucceededJoin());
@@ -35,7 +35,7 @@ describe('JoinSectionLogic', () => {
     Effect.gen(function* () {
       const s = yield* join;
       s.send(JoinSectionMessage.UpdatedName({ value: 'Jose\u0301' }))
-        .send(JoinSectionMessage.SubmittedJoin())
+        .send(JoinSectionMessage.RequestedJoin())
         .expectExact(JoinAuction);
       assert.deepStrictEqual(s.pending[0]?.command.args, { auctionId, name: 'Jos\u00e9' });
       s.resolve(JoinAuction, JoinSectionMessage.SucceededJoin());
@@ -46,7 +46,7 @@ describe('JoinSectionLogic', () => {
     Effect.gen(function* () {
       const s = yield* join;
       s.send(JoinSectionMessage.UpdatedName({ value: 'Asha' }))
-        .send(JoinSectionMessage.SubmittedJoin())
+        .send(JoinSectionMessage.RequestedJoin())
         .resolve(JoinAuction, JoinSectionMessage.FailedJoin({ error: new BidderNameTaken() }));
 
       const { name } = JoinForm.validate(s.model.form).fields;
@@ -61,7 +61,7 @@ describe('JoinSectionLogic', () => {
     Effect.gen(function* () {
       const s = yield* join;
       s.send(JoinSectionMessage.UpdatedName({ value: 'Asha' }))
-        .send(JoinSectionMessage.SubmittedJoin())
+        .send(JoinSectionMessage.RequestedJoin())
         .resolve(JoinAuction, JoinSectionMessage.FailedJoin({ error: new AuctionNotFound() }));
       assert.strictEqual(s.model.joining._tag, 'Failed');
     }),

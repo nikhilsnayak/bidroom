@@ -161,8 +161,10 @@ and provide only platform layers.**
   group and its route use it bare (`Auction`, `AuctionRpcs`, `AppRoute.Auction`); its parts get
   their own words (`AuctionView`, `AuctionPhase`).
 - Schemas: `<Component>Model`, `<Component>Message`, `<Component>Events`.
-- Messages state what happened, in the past tense: `UpdatedName`, `SubmittedJoin`, `SucceededJoin`,
-  `FailedJoin`, `Ticked`.
+- Messages state what happened, in the past tense: `UpdatedName`, `RequestedJoin`, `SucceededJoin`,
+  `FailedJoin`, `Ticked`. A user's request is `Requested<Action>` and its outcome
+  `Succeeded<Action>` or `Failed<Action>`, with the same `<Action>`. While it runs, the status is
+  `Busy`.
 - Command and Query keys: `<Domain>/<Name>`, with the class named `<Name>` (`Auction/PlaceBid`).
 - Layers: `<Thing>Layer` (`AuctionPageLayer`, `AuctionHandlersLayer`, `SessionMiddlewareLayer`). A
   service class exposes its layer as a static `layer`, or `layer<Variant>` when it has several

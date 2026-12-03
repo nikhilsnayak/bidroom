@@ -1,8 +1,8 @@
-import { formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
+import { formatDuration, formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
 import { isMe, nameOf } from '@sellmylot/client-runtime/modules/Auction/Participants';
 import { AuctionDetails, AuctionRole } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
-import { Duration, Schema } from 'effect';
+import { Schema } from 'effect';
 import { Html } from 'effect/ui/html';
 
 import { animations } from '#theme/motion.ts';
@@ -31,7 +31,7 @@ export const Waiting = Html.component({
             [
               ['Opening bid', formatRupees(auction.terms.startingPrice)],
               ['Raise', formatRupees(auction.terms.minimumRaise)],
-              ['Bidding time', `${Duration.toMinutes(auction.terms.duration)} min`],
+              ['Bidding time', formatDuration(auction.terms.duration)],
             ] as const
           ).map(([label, value]) =>
             h.div

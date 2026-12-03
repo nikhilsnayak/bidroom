@@ -5,7 +5,6 @@ import { colors, radii, shadows, space, text } from './tokens.stylex.ts';
 const WIDE = '@media (min-width: 56rem)';
 
 export const surface = stylex.create({
-  page: { display: 'flex', flexDirection: 'column', gap: space.md, flex: '1 1 0', minHeight: 0 },
   split: {
     display: { default: 'flex', [WIDE]: 'grid' },
     flexDirection: 'column',
@@ -24,7 +23,6 @@ export const surface = stylex.create({
     minHeight: '12rem',
     maxHeight: { default: null, [WIDE]: 'min(100%, 30rem)' },
   },
-  shrink: { display: 'flex', flexDirection: 'column', minHeight: 0 },
   card: {
     display: 'grid',
     gap: space.md,
@@ -94,7 +92,6 @@ export const surface = stylex.create({
     fontWeight: 500,
     lineHeight: 1.4,
   },
-  live: { color: colors.positive, backgroundColor: colors.positiveSoft },
   dot: {
     width: '0.375rem',
     height: '0.375rem',

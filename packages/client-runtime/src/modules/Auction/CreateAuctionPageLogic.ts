@@ -81,9 +81,9 @@ export const CreateAuctionPageMessage = UiSchema.TaggedEnum({
     field: Schema.Literals(['title', 'startingPrice', 'minimumRaise', 'minutes']),
     value: Schema.String,
   },
-  SubmittedForm: {},
-  SucceededCreateAuction: { auctionId: AuctionId },
-  FailedCreateAuction: { error: CreateAuctionFailure },
+  RequestedCreate: {},
+  SucceededCreate: { auctionId: AuctionId },
+  FailedCreate: { error: CreateAuctionFailure },
 });
 
 export const CreateAuctionPageEvents = UiSchema.TaggedEnum({
@@ -105,8 +105,8 @@ export class CreateAuction extends Command.Service<CreateAuction>()('Auction/Cre
           withRequestPolicy,
           Effect.match({
             onSuccess: (view) =>
-              CreateAuctionPageMessage.SucceededCreateAuction({ auctionId: view.auctionId }),
-            onFailure: (error) => CreateAuctionPageMessage.FailedCreateAuction({ error }),
+              CreateAuctionPageMessage.SucceededCreate({ auctionId: view.auctionId }),
+            onFailure: (error) => CreateAuctionPageMessage.FailedCreate({ error }),
           }),
         );
       });
@@ -118,12 +118,12 @@ export const CreateAuctionPageLayer = CreateAuction.layer;
 
 const Submission = UiSchema.TaggedEnum({
   Idle: {},
-  Saving: {},
+  Busy: {},
   Failed: { error: CreateAuctionFailure },
 });
 type Submission = typeof Submission.Type;
 
-export const isSubmitting = (submission: Submission) => submission._tag === 'Saving';
+export const isCreating = (submission: Submission) => submission._tag === 'Busy';
 
 const CreateAuctionPageModel = Schema.Struct({ form: AuctionForm.State, submission: Submission });
 
@@ -133,7 +133,7 @@ export const CreateAuctionPageLogic = Component.define({
   message: CreateAuctionPageMessage,
   events: CreateAuctionPageEvents,
   restore: (model) =>
-    isSubmitting(model.submission) ? { ...model, submission: Submission.Idle() } : model,
+    isCreating(model.submission) ? { ...model, submission: Submission.Idle() } : model,
 }).logic({
   init: () => ({
     form: AuctionForm.init({ title: '', startingPrice: '', minimumRaise: '10', minutes: '5' }),
@@ -141,14 +141,14 @@ export const CreateAuctionPageLogic = Component.define({
   }),
   update: {
     UpdatedField: ($, { field, value }) =>
-      isSubmitting($.model.submission)
+      isCreating($.model.submission)
         ? $.model
         : $.evolve({
             form: (form) => AuctionForm.change(form, field, value),
             submission: () => Submission.Idle(),
           }),
-    SubmittedForm: ($) => {
-      if (isSubmitting($.model.submission)) {
+    RequestedCreate: ($) => {
+      if (isCreating($.model.submission)) {
         return $.model;
       }
       const form = AuctionForm.submit($.model.form);
@@ -162,15 +162,15 @@ export const CreateAuctionPageLogic = Component.define({
       return Option.match(auction, {
         onNone: () => $.evolve({ form: () => form }),
         onSome: (auction) =>
-          $.evolve({ form: () => form, submission: () => Submission.Saving() }).run(
+          $.evolve({ form: () => form, submission: () => Submission.Busy() }).run(
             CreateAuction.make(auction),
           ),
       });
     },
-    SucceededCreateAuction: ($, { auctionId }) =>
+    SucceededCreate: ($, { auctionId }) =>
       $.emit(CreateAuctionPageEvents.CreatedAuction({ auctionId })),
-    FailedCreateAuction: ($, { error }) =>
-      isSubmitting($.model.submission)
+    FailedCreate: ($, { error }) =>
+      isCreating($.model.submission)
         ? $.evolve({ submission: () => Submission.Failed({ error }) })
         : $.model,
   },

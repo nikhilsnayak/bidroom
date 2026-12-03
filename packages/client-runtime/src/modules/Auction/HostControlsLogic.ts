@@ -16,7 +16,7 @@ export type StartAuctionFailure = typeof StartAuctionFailure.Type;
 export const startAuctionErrorMessage = (error: StartAuctionFailure) => {
   switch (error._tag) {
     case 'AuctionNotFound':
-      return 'This auction no longer exists.';
+      return "This auction doesn't exist.";
     case 'OnlyHostCanStart':
       return 'Only the host can start the auction.';
     default:
@@ -60,13 +60,13 @@ export const HostControlsLayer = StartAuction.layer;
 
 const Starting = UiSchema.TaggedEnum({
   Idle: {},
-  Saving: {},
+  Busy: {},
   Started: {},
   Failed: { error: StartAuctionFailure },
 });
 
 export const isStartLocked = (starting: typeof Starting.Type) =>
-  starting._tag === 'Saving' || starting._tag === 'Started';
+  starting._tag === 'Busy' || starting._tag === 'Started';
 
 export const HostControlsLogic = Component.define({
   name: 'HostControls',
@@ -85,7 +85,7 @@ export const HostControlsLogic = Component.define({
     RequestedStart: ($) =>
       isStartLocked($.model.starting)
         ? $.model
-        : $.evolve({ starting: () => Starting.Saving() }).run(
+        : $.evolve({ starting: () => Starting.Busy() }).run(
             StartAuction.make({ auctionId: $.props.auctionId }),
           ),
     SucceededStart: ($) => $.evolve({ starting: () => Starting.Started() }),

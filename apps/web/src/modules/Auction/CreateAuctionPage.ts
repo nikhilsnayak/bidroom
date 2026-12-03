@@ -4,7 +4,7 @@ import {
   CreateAuctionPageLayer,
   CreateAuctionPageLogic,
   CreateAuctionPageMessage,
-  isSubmitting,
+  isCreating,
 } from '@sellmylot/client-runtime/modules/Auction/CreateAuctionPageLogic';
 import * as stylex from '@stylexjs/stylex';
 import { Component } from 'effect/ui';
@@ -18,7 +18,7 @@ import { layout, space } from '#theme/tokens.stylex.ts';
 export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
   .make({
     view: (h, model) => {
-      const saving = isSubmitting(model.submission);
+      const creating = isCreating(model.submission);
       const { fields } = AuctionForm.validate(model.form);
       return h.section.attrs(stylex.attrs(styles.page)).children(
         h.header
@@ -30,7 +30,7 @@ export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
               .children("Set the terms, share the link, and start when everyone's in."),
           ),
         Form(h, {
-          onEmit: () => CreateAuctionPageMessage.SubmittedForm(),
+          onEmit: () => CreateAuctionPageMessage.RequestedCreate(),
           view: (form) =>
             form
               .root(h.form)
@@ -84,7 +84,7 @@ export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
                               .attr('autocomplete', 'off')
                               .attr('inputmode', inputMode)
                               .attr('placeholder', placeholder)
-                              .attr('readonly', saving ? '' : undefined)
+                              .attr('readonly', creating ? '' : undefined)
                               .attrs(
                                 stylex.attrs(
                                   field.control,
@@ -105,17 +105,17 @@ export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
                 }),
                 h.div.attrs(stylex.attrs(styles.wide)).children(
                   Button(h, {
-                    props: { type: 'submit', disabled: saving, focusableWhenDisabled: true },
+                    props: { type: 'submit', disabled: creating, focusableWhenDisabled: true },
                   })
                     .attrs(
                       stylex.attrs(
                         button.base,
                         button.primary,
                         button.large,
-                        saving && button.disabled,
+                        creating && button.disabled,
                       ),
                     )
-                    .children(saving ? 'Creating…' : 'Create auction'),
+                    .children(creating ? 'Creating…' : 'Create auction'),
                 ),
               ),
         }),

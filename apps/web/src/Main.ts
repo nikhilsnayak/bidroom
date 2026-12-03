@@ -8,6 +8,8 @@ import { BrowserHost, BrowserRouter } from 'effect/ui/html';
 import { App } from './App.ts';
 import { AppRoute } from './Routes.ts';
 
+import '@fontsource-variable/inter';
+
 import './Global.css';
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL;

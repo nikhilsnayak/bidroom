@@ -30,7 +30,7 @@ export const JoinSection = Html.component(JoinSectionLogic)
               .children('Pick the name other bidders will see. You can watch without joining.'),
           ),
         Form(h, {
-          onEmit: () => JoinSectionMessage.SubmittedJoin(),
+          onEmit: () => JoinSectionMessage.RequestedJoin(),
           view: (form) =>
             form
               .root(h.form)

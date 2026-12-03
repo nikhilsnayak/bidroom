@@ -8,11 +8,12 @@ import { ToastProvider, Toaster, ToasterRelay } from 'effect/ui/kit';
 import { AuctionPage } from '#modules/Auction/AuctionPage.ts';
 import { CreateAuctionPage } from '#modules/Auction/CreateAuctionPage.ts';
 import { animations } from '#theme/motion.ts';
+import { surface } from '#theme/surfaces.ts';
 import { colors, fonts, layout, radii, shadows, space, text } from '#theme/tokens.stylex.ts';
 
 import { AppRoute } from './Routes.ts';
 
-export const AppMessage = UiSchema.TaggedEnum({
+const AppMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AppRoute },
   CreatedAuction: { auctionId: AuctionId },
 });
@@ -67,7 +68,7 @@ export const App = Html.component({
                   h.section
                     .attrs(stylex.attrs(styles.page))
                     .children(
-                      h.h1.attrs(stylex.attrs(styles.heading)).children('Page not found'),
+                      h.h1.attrs(stylex.attrs(surface.title)).children('Page not found'),
                       h.a.attr('href', AppRoute.Home.href()).children('Back to SellMyLot'),
                     ),
               }),
@@ -157,11 +158,6 @@ const styles = stylex.create({
     display: 'grid',
     justifyItems: 'start',
     gap: space.sm,
-  },
-  heading: {
-    fontSize: text.display,
-    fontWeight: 650,
-    letterSpacing: '-0.025em',
   },
   toasts: {
     position: 'fixed',
