@@ -6,6 +6,8 @@ Create an auction, share the link, and everyone bids live. The highest bid wins 
 
 Try it at [sellmylot-web.nikhilsnayak.workers.dev](https://sellmylot-web.nikhilsnayak.workers.dev).
 
+https://github.com/user-attachments/assets/1eda9c56-6ba6-47b2-818f-cdb1e7d4bf3d
+
 ## How it works
 
 - Each auction is an Effect Cluster entity on its own Durable Object, with its own SQLite database. It handles one write at a time, in arrival order, and is the only authority on bids, the deadline, and the winner.
