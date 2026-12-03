@@ -1,6 +1,19 @@
 # SellMyLot
 
-A real-time auction platform built with Cloudflare, Alchemy, Vite+, and Effect. See [the auction rules](docs/auction.md) and [decisions](docs/decisions).
+[![CI](https://github.com/nikhilsnayak/sellmylot/actions/workflows/ci.yml/badge.svg)](https://github.com/nikhilsnayak/sellmylot/actions/workflows/ci.yml)
+
+Create an auction, share the link, and everyone bids live. The highest bid wins when the clock runs out, and a bid in the last 10 seconds sets the clock back to 10 seconds.
+
+Try it at [sellmylot-web.nikhilsnayak.workers.dev](https://sellmylot-web.nikhilsnayak.workers.dev).
+
+## How it works
+
+- Each auction is an Effect Cluster entity on its own Durable Object, with its own SQLite database. It handles one write at a time, in arrival order, and is the only authority on bids, the deadline, and the winner.
+- The browser and the backend share Effect Schema contracts. Every RPC declares its typed errors, and the browser and the backend compute the deadline with the same function.
+- Every viewer watches the auction through a streaming Effect RPC over HTTP, with a heartbeat and automatic reconnects.
+- Every request is safe to retry: each bid has its own ID and one durable outcome.
+
+See [the auction rules](docs/auction.md) for the full contract.
 
 ## The stack
 
