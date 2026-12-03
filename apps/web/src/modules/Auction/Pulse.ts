@@ -58,7 +58,7 @@ export const Pulse = Html.component({
     const band = wall - x(deadline - Duration.toMillis(softClose));
     const leader = phase.bids[0];
 
-    return h.div.attrs(stylex.attrs(styles.frame)).children(
+    return h.div.attrs(stylex.attrs(pulse.frame)).children(
       h.svg
         .attrs({
           viewBox: `0 0 ${WIDTH} ${HEIGHT}`,
@@ -116,8 +116,11 @@ export const Pulse = Html.component({
   },
 });
 
-const styles = stylex.create({
+export const pulse = stylex.create({
   frame: { width: '100%', aspectRatio: `${WIDTH} / ${HEIGHT}` },
+});
+
+const styles = stylex.create({
   svg: { display: 'block', width: '100%', height: '100%', overflow: 'visible' },
   floor: { stroke: colors.border, strokeWidth: 1, strokeDasharray: '2 3' },
   band: { fill: colors.subtle },

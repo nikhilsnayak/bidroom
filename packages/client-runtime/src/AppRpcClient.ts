@@ -1,7 +1,7 @@
 import { AppRpcSerialization, AppRpcs, rpcPath } from '@sellmylot/contracts/AppRpcs';
 import { InternalServerError } from '@sellmylot/contracts/lib/Errors';
 import { UnknownClient } from '@sellmylot/contracts/modules/Session/Errors';
-import { Context, Effect, Layer, Predicate, Schedule, Schema, Stream } from 'effect';
+import { Context, Effect, Layer, Option, Predicate, Schedule, Schema, Stream } from 'effect';
 import { RpcClient, RpcClientError } from 'effect/rpc';
 
 export class AppRpcClient extends Context.Service<AppRpcClient>()(
@@ -26,7 +26,7 @@ export const RequestError = Schema.Union([
 ]);
 export type RequestError = typeof RequestError.Type;
 
-export const requestTimeout = '10 seconds';
+const requestTimeout = '10 seconds';
 
 const clientFailure = (message: string, cause: unknown) =>
   new RpcClientError.RpcClientError({
@@ -38,7 +38,7 @@ const unreadableResponse = (defect: unknown) =>
     Effect.andThen(Effect.fail(clientFailure('The response could not be read.', defect))),
   );
 
-export const isTransient = (error: unknown) =>
+const isTransient = (error: unknown) =>
   Predicate.isTagged(error, 'RpcClientError') || Predicate.isTagged(error, 'InternalServerError');
 
 export const withRequestPolicy = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -58,9 +58,12 @@ export const withRequestPolicy = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 
 export const withStreamPolicy = <A, E, R>(stream: Stream.Stream<A, E, R>) =>
   stream.pipe(
-    Stream.retry(($) =>
-      $(Schedule.spaced('1 second')).pipe(Schedule.while(({ input }) => isTransient(input))),
-    ),
+    Stream.timeout('40 seconds'),
+    Stream.map(Option.some),
+    Stream.catchIf(isTransient, () => Stream.empty),
+    Stream.concat(Stream.make(Option.none<A>())),
+    Stream.concat(Stream.drain(Stream.fromEffect(Effect.sleep('1 second')))),
+    Stream.forever,
     Stream.catchDefect((defect) => Stream.fromEffect(unreadableResponse(defect))),
   );
 

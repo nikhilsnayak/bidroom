@@ -17,7 +17,7 @@ import { Html } from 'effect/ui/html';
 
 import { animations } from '#theme/motion.ts';
 import { surface } from '#theme/surfaces.ts';
-import { colors, space, text } from '#theme/tokens.stylex.ts';
+import { colors } from '#theme/tokens.stylex.ts';
 
 import { BidList } from './BidList.ts';
 import { BidPanel } from './BidPanel.ts';
@@ -37,8 +37,8 @@ export const Live = Html.component(LiveLogic).make({
     const standing = standingOf(role, phase.bids);
     return h.div.attrs(stylex.attrs(surface.split)).children(
       h.div.attrs(stylex.attrs(surface.pane)).children(
-        h.section.attrs(stylex.attrs(surface.card, styles.hero)).children(
-          h.div.attrs(stylex.attrs(styles.priceRow)).children(
+        h.section.attrs(stylex.attrs(surface.card, surface.hero)).children(
+          h.div.attrs(stylex.attrs(surface.priceRow)).children(
             h.div.attrs(stylex.attrs(styles.price)).children(
               h.p
                 .attrs(stylex.attrs(surface.muted))
@@ -53,7 +53,7 @@ export const Live = Html.component(LiveLogic).make({
               .children(
                 h.p.attrs(stylex.attrs(surface.muted)).children('Time left'),
                 h.p
-                  .attrs(stylex.attrs(styles.clock, finalSeconds && styles.urgent))
+                  .attrs(stylex.attrs(surface.clock, styles.clock, finalSeconds && styles.urgent))
                   .children(Option.match(left, { onNone: () => '–:––', onSome: formatClock })),
               ),
           ),
@@ -132,19 +132,9 @@ export const Live = Html.component(LiveLogic).make({
 });
 
 const styles = stylex.create({
-  hero: { gap: space.sm },
-  priceRow: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: space.md,
-  },
   price: { display: 'grid', minWidth: 0 },
   clockBox: { display: 'grid', justifyItems: 'end' },
   clock: {
-    fontSize: text.title,
-    fontWeight: 600,
-    lineHeight: 1.6,
     transitionProperty: 'color',
     transitionDuration: '200ms',
   },

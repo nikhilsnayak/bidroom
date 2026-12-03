@@ -56,6 +56,15 @@ export const surface = stylex.create({
     letterSpacing: '-0.025em',
     overflowWrap: 'anywhere',
   },
+  intro: { display: 'grid', gap: space.xs },
+  hero: { gap: space.sm },
+  priceRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: space.md,
+  },
+  clock: { fontSize: text.title, fontWeight: 600, lineHeight: 1.6 },
   muted: { fontSize: text.small, color: colors.muted },
   figure: {
     fontSize: text.figure,
