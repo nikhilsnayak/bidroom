@@ -8,7 +8,7 @@ import { Locator } from 'effect/ui/testing';
 import { BidList } from './BidList.ts';
 
 describe('BidList', () => {
-  it.effect('lists bids newest first', () =>
+  it.effect('lists bids newest first and counts watchers', () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(BidList, {
         view: openAuction(AuctionRole.cases.Host.make({})),
@@ -20,6 +20,8 @@ describe('BidList', () => {
         .expect(HtmlLocator.role('listitem'))
         .toHaveCount(2)
         .expect(Locator.text('₹510'))
+        .toExist()
+        .expect(Locator.text('1 watching'))
         .toExist();
     }),
   );

@@ -27,12 +27,13 @@ import {
   BidderName,
   isLeader,
   minimumBid,
+  Presence,
   Rupees,
   softClose,
 } from '@bidroom/contracts/modules/Auction/Schemas';
 import { SessionId } from '@bidroom/contracts/modules/Session/Schemas';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
-import { DateTime, Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
+import { Array, DateTime, Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
 import { Entity } from 'effect/cluster';
 import { Rpc, RpcSchema } from 'effect/rpc';
 import { Migrator, SqlClient, SqlSchema } from 'effect/sql';
@@ -130,6 +131,17 @@ const phaseAt = (
         ? AuctionPhase.cases.Open.make({ deadline, bids })
         : AuctionPhase.cases.Closed.make({ bids }),
   });
+
+const presenceOf = (
+  bidders: ReadonlyArray<StoredBidder>,
+  watchers: ReadonlyArray<SessionId>,
+  caller: SessionId,
+): Presence => ({
+  bidders: bidders.filter((bidder) => watchers.includes(bidder.session)).map(({ id }) => id),
+  spectators: Array.dedupe(watchers).filter(
+    (session) => session !== caller && !bidders.some((bidder) => bidder.session === session),
+  ).length,
+});
 
 const rejectionOf = (
   bidderId: BidderId,
@@ -233,23 +245,28 @@ export const AuctionLayer = Auction.toLayer(
 
     const initial = yield* Effect.orDie(load);
     const state = yield* SubscriptionRef.make(initial);
+    const watchers = yield* SubscriptionRef.make<ReadonlyArray<SessionId>>([]);
     const refresh = Effect.flatMap(load, (next) => SubscriptionRef.set(state, next));
     const currentState = SubscriptionRef.get(state).pipe(
       Effect.flatMap((current) => Effect.fromOption(current, () => new AuctionNotFound())),
     );
 
     const viewFor = (session: SessionId) =>
-      Effect.zipWith(
-        currentState,
-        DateTime.now,
-        ({ auction, bidders, bids }, now): AuctionView => ({
+      Effect.all([currentState, SubscriptionRef.get(watchers), DateTime.now]).pipe(
+        Effect.map(([{ auction, bidders, bids }, sessions, now]): AuctionView => ({
           auctionId,
           title: auction.title,
           terms: termsOf(auction),
           bidders: bidders.map(({ id, name }) => ({ id, name })),
           role: roleOf(auction, bidders, session),
           phase: phaseAt(now, auction.deadline, bids),
-        }),
+          presence: presenceOf(bidders, sessions, session),
+        })),
+      );
+
+    const present = (session: SessionId) =>
+      Effect.acquireRelease(SubscriptionRef.update(watchers, Array.append(session)), () =>
+        SubscriptionRef.update(watchers, (all) => Array.remove(all, all.indexOf(session))),
       );
 
     return Auction.of({
@@ -269,9 +286,20 @@ export const AuctionLayer = Auction.toLayer(
       ),
       Watch: ({ payload: { session } }) =>
         Rpc.fork(
-          SubscriptionRef.changes(state).pipe(
-            Stream.switchMap((current) => Stream.merge(Stream.tick(keepAlive), closeOf(current))),
-            Stream.mapEffect(() => viewFor(session)),
+          Stream.unwrap(
+            present(session).pipe(
+              Effect.as(
+                Stream.zipLatest(
+                  SubscriptionRef.changes(state),
+                  SubscriptionRef.changes(watchers),
+                ).pipe(
+                  Stream.switchMap(([current]) =>
+                    Stream.merge(Stream.tick(keepAlive), closeOf(current)),
+                  ),
+                  Stream.mapEffect(() => viewFor(session)),
+                ),
+              ),
+            ),
           ),
         ),
       Join: Effect.fn('Auction.Join')(

@@ -32,6 +32,7 @@ export const waitingAuction = (
   ],
   role,
   phase: { _tag: 'Waiting' },
+  presence: { bidders: [asha], spectators: 1 },
 });
 
 export const bid = (bidderId: BidderId, amount: number): AcceptedBid => ({

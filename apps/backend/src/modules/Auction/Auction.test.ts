@@ -32,6 +32,7 @@ import { Auction, AuctionLayer } from './Auction.ts';
 const host = SessionId.make('h'.repeat(43));
 const asha = SessionId.make('a'.repeat(43));
 const ravi = SessionId.make('r'.repeat(43));
+const gita = SessionId.make('g'.repeat(43));
 
 const title = 'Lamp';
 
@@ -70,6 +71,9 @@ const openAuction = Effect.gen(function* () {
   yield* auction.Start({ session: host });
   return auction;
 });
+
+const presentNames = (view: AuctionView) =>
+  view.bidders.filter(({ id }) => view.presence.bidders.includes(id)).map(({ name }) => name);
 
 const bidsOf = (view: AuctionView) =>
   view.phase._tag === 'Waiting' ? [] : view.phase.bids.map(({ amount }) => amount);
@@ -472,6 +476,67 @@ describe('Auction', () => {
         const view = yield* awaitView(views, (view) => view.phase._tag === 'Closed');
 
         assert.strictEqual(view.phase._tag, 'Closed');
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('shows which bidders are watching', () =>
+      Effect.gen(function* () {
+        const auction = yield* openAuction;
+        const hostViews = yield* watch(auction, host);
+        yield* watch(auction, asha);
+
+        const view = yield* awaitView(hostViews, (view) => view.presence.bidders.length === 1);
+
+        assert.deepStrictEqual([presentNames(view), view.presence.spectators], [['Asha'], 0]);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('counts everyone else watching as spectators', () =>
+      Effect.gen(function* () {
+        const auction = yield* openAuction;
+        const hostViews = yield* watch(auction, host);
+        const gitaViews = yield* watch(auction, gita);
+
+        const forHost = yield* awaitView(hostViews, (view) => view.presence.spectators === 1);
+        const forGita = yield* awaitView(gitaViews, (view) => view.presence.spectators === 1);
+
+        assert.deepStrictEqual([forHost.presence.bidders, forGita.presence.bidders], [[], []]);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('stops counting a watcher who leaves', () =>
+      Effect.gen(function* () {
+        const auction = yield* openAuction;
+        const hostViews = yield* watch(auction, host);
+        yield* Effect.scoped(
+          Effect.andThen(
+            watch(auction, asha),
+            awaitView(hostViews, (view) => view.presence.bidders.length === 1),
+          ),
+        );
+
+        const view = yield* awaitView(hostViews, (view) => view.presence.bidders.length === 0);
+
+        assert.strictEqual(view.presence.spectators, 0);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('keeps a bidder here while another of their tabs is open', () =>
+      Effect.gen(function* () {
+        const auction = yield* openAuction;
+        const hostViews = yield* watch(auction, host);
+        yield* watch(auction, asha);
+        yield* Effect.scoped(
+          Effect.andThen(
+            watch(auction, asha),
+            awaitView(hostViews, (view) => view.presence.bidders.length === 1),
+          ),
+        );
+        yield* watch(auction, ravi);
+
+        const view = yield* awaitView(hostViews, (view) => presentNames(view).includes('Ravi'));
+
+        assert.deepStrictEqual(presentNames(view), ['Asha', 'Ravi']);
       }).pipe(Effect.provide(TestLayer)),
     );
 

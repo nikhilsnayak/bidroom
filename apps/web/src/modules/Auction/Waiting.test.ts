@@ -16,7 +16,11 @@ describe('Waiting', () => {
         .expect(Locator.text('5 min'))
         .toExist()
         .expect(HtmlLocator.role('listitem'))
-        .toHaveCount(2);
+        .toHaveCount(2)
+        .expect(Locator.text('Here'))
+        .toHaveCount(1)
+        .expect(Locator.text('1 watching'))
+        .toExist();
     }),
   );
 

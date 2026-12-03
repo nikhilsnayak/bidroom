@@ -34,6 +34,8 @@ export const BidList = Html.component({
               'Bids',
               h.span.attrs(stylex.attrs(surface.badge)).children(String(bids.length)),
             ),
+          view.presence.spectators > 0 &&
+            h.p.attrs(stylex.attrs(surface.muted)).children(`${view.presence.spectators} watching`),
         ),
       bids.length === 0
         ? h.p.attrs(stylex.attrs(surface.muted)).children(empty)

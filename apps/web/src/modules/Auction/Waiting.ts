@@ -7,7 +7,7 @@ import { Html } from 'effect/ui/html';
 
 import { animations } from '#theme/motion.ts';
 import { surface } from '#theme/surfaces.ts';
-import { space, text } from '#theme/tokens.stylex.ts';
+import { colors, space, text } from '#theme/tokens.stylex.ts';
 
 import { HostControls } from './HostControls.ts';
 import { JoinSection } from './JoinSection.ts';
@@ -64,20 +64,28 @@ export const Waiting = Html.component({
                   'Bidders',
                   h.span.attrs(stylex.attrs(surface.badge)).children(String(view.bidders.length)),
                 ),
+              view.presence.spectators > 0 &&
+                h.p
+                  .attrs(stylex.attrs(surface.muted))
+                  .children(`${view.presence.spectators} watching`),
             ),
           view.bidders.length === 0
             ? h.p
                 .attrs(stylex.attrs(surface.muted))
                 .children('No one has joined yet. Bidders show up here as they join.')
             : h.ul.attrs(stylex.attrs(surface.list)).children(
-                ...view.bidders.map((bidder) =>
-                  h.li
+                ...view.bidders.map((bidder) => {
+                  const here = view.presence.bidders.includes(bidder.id);
+                  return h.li
                     .key(String(bidder.id))
                     .attrs(stylex.attrs(surface.row, animations.enter))
                     .children(
                       Person(h, { key: String(bidder.id), props: { view, bidderId: bidder.id } }),
-                    ),
-                ),
+                      h.span
+                        .attrs(stylex.attrs(styles.presence, here && styles.here))
+                        .children(h.span.attrs(stylex.attrs(surface.dot)), here ? 'Here' : 'Away'),
+                    );
+                }),
               ),
         ),
       ),
@@ -91,4 +99,13 @@ const styles = stylex.create({
   },
   term: { display: 'grid', gap: space.xxs },
   value: { fontSize: text.lead, fontWeight: 600 },
+  presence: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.375rem',
+    flexShrink: 0,
+    fontSize: text.small,
+    color: colors.muted,
+  },
+  here: { color: colors.positive },
 });

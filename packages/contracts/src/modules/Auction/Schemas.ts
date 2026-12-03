@@ -73,6 +73,12 @@ export const minimumBid = (terms: AuctionTerms, bids: ReadonlyArray<AcceptedBid>
 export const isLeader = (bids: ReadonlyArray<AcceptedBid>, bidderId: BidderId) =>
   bids[0]?.bidderId === bidderId;
 
+export const Presence = Schema.Struct({
+  bidders: Schema.Array(BidderId),
+  spectators: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+export type Presence = typeof Presence.Type;
+
 export const AuctionView = Schema.Struct({
   auctionId: AuctionId,
   title: AuctionTitle,
@@ -80,5 +86,6 @@ export const AuctionView = Schema.Struct({
   bidders: Schema.Array(Bidder),
   role: AuctionRole,
   phase: AuctionPhase,
+  presence: Presence,
 });
 export type AuctionView = typeof AuctionView.Type;
