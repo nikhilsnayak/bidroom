@@ -17,12 +17,13 @@ import { colors, space, text } from '#theme/tokens.stylex.ts';
 import { BidList } from './BidList.ts';
 import { BidPanel } from './BidPanel.ts';
 import { JoinSection } from './JoinSection.ts';
+import { Pulse } from './Pulse.ts';
 
 export const Live = Html.component(LiveLogic).make({
   view: (h, model) => {
     const { view, phase } = h.props;
     const top = phase.bids[0];
-    const left = timeLeft(phase, model.now);
+    const left = timeLeft(view.terms, phase, model.now);
     const expired = Option.exists(left, Duration.isZero);
     const finalSeconds = Option.exists(left, (left) =>
       Duration.isLessThanOrEqualTo(left, softClose),
@@ -69,6 +70,7 @@ export const Live = Html.component(LiveLogic).make({
                     ? `${nameOf(view, standing.leader)} outbid you`
                     : `${nameOf(view, standing.leader)} is leading`,
             ),
+          Pulse(h, { props: { view, phase, now: model.now } }),
           h.p
             .attrs(stylex.attrs(surface.muted))
             .children(
@@ -88,7 +90,7 @@ export const Live = Html.component(LiveLogic).make({
             .children(
               top === undefined
                 ? ''
-                : `${isMe(view, top.bidderId) ? 'You' : nameOf(view, top.bidderId)} bid ${formatRupees(top.amount)}.${extendedClock(phase) ? ' Clock extended.' : ''}`,
+                : `${isMe(view, top.bidderId) ? 'You' : nameOf(view, top.bidderId)} bid ${formatRupees(top.amount)}.${extendedClock(view.terms, phase) ? ' Clock extended.' : ''}`,
             ),
         ),
         view.role._tag === 'Guest' && JoinSection(h, { props: { auctionId: view.auctionId } }),

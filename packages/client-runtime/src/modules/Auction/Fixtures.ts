@@ -1,6 +1,8 @@
+import { deadlineOf } from '@bidroom/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
   AuctionId,
+  AuctionPhase,
   AuctionRole,
   AuctionView,
   BidId,
@@ -14,7 +16,7 @@ export const auctionId = AuctionId.make('r'.repeat(22));
 export const asha = BidderId.make(1);
 export const ravi = BidderId.make(2);
 
-export const deadline = DateTime.makeUnsafe(Duration.toMillis(Duration.minutes(5)));
+const opened = DateTime.makeUnsafe(0);
 
 export const waitingAuction = (
   role: AuctionRole = AuctionRole.cases.Host.make({}),
@@ -42,10 +44,15 @@ export const bid = (bidderId: BidderId, amount: number): AcceptedBid => ({
   at: DateTime.makeUnsafe(0),
 });
 
+export const openPhase = (bids: ReadonlyArray<AcceptedBid> = []) =>
+  AuctionPhase.cases.Open.make({ opened, bids });
+
+export const deadline = deadlineOf(waitingAuction().terms, openPhase());
+
 export const openAuction = (
   role: AuctionRole,
   bids: ReadonlyArray<AcceptedBid> = [],
 ): AuctionView => ({
   ...waitingAuction(role),
-  phase: { _tag: 'Open', deadline, bids },
+  phase: openPhase(bids),
 });

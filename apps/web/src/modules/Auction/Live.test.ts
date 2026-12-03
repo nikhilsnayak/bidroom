@@ -3,6 +3,7 @@ import {
   bid,
   deadline,
   openAuction,
+  openPhase,
   ravi,
 } from '@bidroom/client-runtime/modules/Auction/Fixtures';
 import { LiveMessage } from '@bidroom/client-runtime/modules/Auction/LiveLogic';
@@ -15,7 +16,7 @@ import { Locator } from 'effect/ui/testing';
 import { Live } from './Live.ts';
 
 const live = (role: AuctionRole, bids: ReadonlyArray<AcceptedBid>) =>
-  HtmlScene.make(Live, { view: openAuction(role, bids), phase: { _tag: 'Open', deadline, bids } });
+  HtmlScene.make(Live, { view: openAuction(role, bids), phase: openPhase(bids) });
 
 const asAsha = AuctionRole.cases.Bidder.make({ bidderId: asha });
 

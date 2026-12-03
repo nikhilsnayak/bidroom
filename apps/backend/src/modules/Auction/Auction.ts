@@ -14,7 +14,7 @@ import {
   PlaceBidError,
   StartAuctionError,
 } from '@bidroom/contracts/modules/Auction/Errors';
-import { isLeader, minimumBid, softClose } from '@bidroom/contracts/modules/Auction/Rules';
+import { deadlineOf, isLeader, minimumBid } from '@bidroom/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
   AuctionId,
@@ -77,7 +77,7 @@ type StoredBidder = typeof StoredBidder.Type;
 
 const AuctionRecord = Schema.Struct({
   ...StoredAuction.fields,
-  deadline: Schema.OptionFromNullOr(Schema.DateTimeUtcFromMillis),
+  opened: Schema.OptionFromNullOr(Schema.DateTimeUtcFromMillis),
 });
 type AuctionRecord = typeof AuctionRecord.Type;
 
@@ -117,17 +117,24 @@ const roleOf = (
     : AuctionRole.cases.Bidder.make({ bidderId: bidder.id });
 };
 
-const phaseAt = (
-  now: DateTime.Utc,
-  deadline: Option.Option<DateTime.Utc>,
-  bids: ReadonlyArray<AcceptedBid>,
-): AuctionPhase =>
-  Option.match(deadline, {
+interface AuctionState {
+  readonly auction: AuctionRecord;
+  readonly bids: ReadonlyArray<AcceptedBid>;
+}
+
+const scheduleOf = ({ auction, bids }: AuctionState) =>
+  Option.map(auction.opened, (opened) => ({
+    opened,
+    deadline: deadlineOf(auction, { opened, bids }),
+  }));
+
+const phaseAt = (now: DateTime.Utc, state: AuctionState): AuctionPhase =>
+  Option.match(scheduleOf(state), {
     onNone: () => AuctionPhase.cases.Waiting.make({}),
-    onSome: (deadline) =>
+    onSome: ({ opened, deadline }) =>
       DateTime.isLessThan(now, deadline)
-        ? AuctionPhase.cases.Open.make({ deadline, bids })
-        : AuctionPhase.cases.Closed.make({ bids }),
+        ? AuctionPhase.cases.Open.make({ opened, bids: state.bids })
+        : AuctionPhase.cases.Closed.make({ bids: state.bids }),
   });
 
 const presenceOf = (
@@ -157,16 +164,11 @@ const rejectionOf = (
 const untilDeadline = (deadline: DateTime.Utc) =>
   DateTime.now.pipe(Effect.flatMap((now) => Effect.sleep(DateTime.distance(now, deadline))));
 
-const closeOf = (
-  current: Option.Option<{ readonly auction: AuctionRecord }>,
-): Stream.Stream<void> =>
-  Option.match(
-    Option.flatMap(current, ({ auction }) => auction.deadline),
-    {
-      onNone: () => Stream.empty,
-      onSome: (deadline) => Stream.fromEffect(untilDeadline(deadline)),
-    },
-  );
+const closeOf = (current: Option.Option<AuctionState>): Stream.Stream<void> =>
+  Option.match(Option.flatMap(current, scheduleOf), {
+    onNone: () => Stream.empty,
+    onSome: ({ deadline }) => Stream.fromEffect(untilDeadline(deadline)),
+  });
 
 const migrate = Migrator.make({});
 
@@ -181,7 +183,7 @@ export const AuctionLayer = Auction.toLayer(
       Request: Schema.Void,
       Result: AuctionRecord,
       execute: () =>
-        sql`SELECT title, starting_price, minimum_raise, duration, host_session_id AS host, deadline
+        sql`SELECT title, starting_price, minimum_raise, duration, host_session_id AS host, opened_at AS opened
           FROM auction LIMIT 1`,
     });
 
@@ -192,9 +194,9 @@ export const AuctionLayer = Auction.toLayer(
           VALUES (${auction.title}, ${auction.startingPrice}, ${auction.minimumRaise}, ${auction.duration}, ${auction.host})`,
     });
 
-    const updateDeadline = SqlSchema.void({
+    const recordOpening = SqlSchema.void({
       Request: Schema.DateTimeUtcFromMillis,
-      execute: (deadline) => sql`UPDATE auction SET deadline = ${deadline}`,
+      execute: (opened) => sql`UPDATE auction SET opened_at = ${opened}`,
     });
 
     const findBidders = SqlSchema.findAll({
@@ -251,15 +253,18 @@ export const AuctionLayer = Auction.toLayer(
 
     const viewFor = (session: SessionId) =>
       Effect.all([currentState, SubscriptionRef.get(watchers), DateTime.now]).pipe(
-        Effect.map(([{ auction, bidders, bids }, sessions, now]): AuctionView => ({
-          auctionId,
-          title: auction.title,
-          terms: termsOf(auction),
-          bidders: bidders.map(({ id, name }) => ({ id, name })),
-          role: roleOf(auction, bidders, session),
-          phase: phaseAt(now, auction.deadline, bids),
-          presence: presenceOf(bidders, sessions, session),
-        })),
+        Effect.map(([current, sessions, now]): AuctionView => {
+          const { auction, bidders } = current;
+          return {
+            auctionId,
+            title: auction.title,
+            terms: termsOf(auction),
+            bidders: bidders.map(({ id, name }) => ({ id, name })),
+            role: roleOf(auction, bidders, session),
+            phase: phaseAt(now, current),
+            presence: presenceOf(bidders, sessions, session),
+          };
+        }),
       );
 
     const present = (session: SessionId) =>
@@ -323,9 +328,9 @@ export const AuctionLayer = Auction.toLayer(
           if (auction.host !== session) {
             return yield* new OnlyHostCanStart();
           }
-          if (Option.isNone(auction.deadline)) {
+          if (Option.isNone(auction.opened)) {
             const now = yield* DateTime.now;
-            yield* updateDeadline(DateTime.addDuration(now, auction.duration));
+            yield* recordOpening(now);
             yield* refresh;
           }
           return yield* viewFor(session);
@@ -334,7 +339,8 @@ export const AuctionLayer = Auction.toLayer(
       ),
       Bid: Effect.fn('Auction.Bid')(
         function* ({ payload: { session, bidId, amount } }) {
-          const { auction, bidders, bids } = yield* currentState;
+          const current = yield* currentState;
+          const { auction, bidders, bids } = current;
           const bidder = bidders.find((bidder) => bidder.session === session);
           if (bidder === undefined) {
             return yield* new NotABidder();
@@ -351,18 +357,14 @@ export const AuctionLayer = Auction.toLayer(
             return yield* viewFor(session);
           }
           const now = yield* DateTime.now;
-          const { deadline } = auction;
-          if (Option.isNone(deadline) || !DateTime.isLessThan(now, deadline.value)) {
+          const schedule = scheduleOf(current);
+          if (Option.isNone(schedule) || !DateTime.isLessThan(now, schedule.value.deadline)) {
             return yield* new BiddingNotOpen();
           }
           const rejection = rejectionOf(bidder.id, amount, termsOf(auction), bids);
           yield* insertBid({ id: bidId, bidderId: bidder.id, amount, at: now, rejection });
           if (Option.isSome(rejection)) {
             return yield* rejection.value;
-          }
-          const lastCall = DateTime.addDuration(now, softClose);
-          if (DateTime.isGreaterThan(lastCall, deadline.value)) {
-            yield* updateDeadline(lastCall);
           }
           yield* refresh;
           return yield* viewFor(session);

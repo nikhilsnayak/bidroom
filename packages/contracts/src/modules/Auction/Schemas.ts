@@ -60,7 +60,10 @@ export type AcceptedBid = typeof AcceptedBid.Type;
 
 export const AuctionPhase = Schema.TaggedUnion({
   Waiting: {},
-  Open: { deadline: Schema.DateTimeUtcFromString, bids: Schema.Array(AcceptedBid) },
+  Open: {
+    opened: Schema.DateTimeUtcFromString,
+    bids: Schema.Array(AcceptedBid),
+  },
   Closed: { bids: Schema.Array(AcceptedBid) },
 });
 export type AuctionPhase = typeof AuctionPhase.Type;

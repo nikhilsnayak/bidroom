@@ -17,9 +17,9 @@ export const Migrations = Migrator.fromRecord({
       name TEXT NOT NULL
     )`;
   }),
-  '0002_add_deadline': Effect.gen(function* () {
+  '0002_add_opening': Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    yield* sql`ALTER TABLE auction ADD COLUMN deadline INTEGER`;
+    yield* sql`ALTER TABLE auction ADD COLUMN opened_at INTEGER`;
   }),
   '0003_add_bids': Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;

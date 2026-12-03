@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Duration } from 'effect';
 
-import { isLeader, minimumBid } from './Rules.ts';
+import { deadlineOf, isLeader, minimumBid } from './Rules.ts';
 import { type AcceptedBid, AuctionTerms, BidId, BidderId, Rupees } from './Schemas.ts';
 
 const terms = AuctionTerms.make({
@@ -28,5 +28,14 @@ describe('Rules', () => {
   it('knows who holds the top bid', () => {
     assert.isTrue(isLeader([bidAt(120, 1)], asha));
     assert.isFalse(isLeader([], asha));
+  });
+
+  it('closes after the duration, or ten seconds after a late bid', () => {
+    const opened = DateTime.makeUnsafe(0);
+    const at = (seconds: number) => DateTime.makeUnsafe(seconds * 1000);
+    assert.deepStrictEqual(deadlineOf(terms, { opened, bids: [] }), at(300));
+    assert.deepStrictEqual(deadlineOf(terms, { opened, bids: [bidAt(100, 60)] }), at(300));
+    assert.deepStrictEqual(deadlineOf(terms, { opened, bids: [bidAt(100, 290)] }), at(300));
+    assert.deepStrictEqual(deadlineOf(terms, { opened, bids: [bidAt(100, 296)] }), at(306));
   });
 });

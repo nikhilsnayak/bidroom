@@ -10,6 +10,7 @@ import {
   NotABidder,
   OnlyHostCanStart,
 } from '@bidroom/contracts/modules/Auction/Errors';
+import { deadlineOf } from '@bidroom/contracts/modules/Auction/Rules';
 import {
   AuctionTerms,
   AuctionView,
@@ -78,8 +79,12 @@ const presentNames = (view: AuctionView) =>
 const bidsOf = (view: AuctionView) =>
   view.phase._tag === 'Waiting' ? [] : view.phase.bids.map(({ amount }) => amount);
 
-const deadlineOf = (view: AuctionView) =>
-  view.phase._tag === 'Open' ? Option.some(view.phase.deadline) : Option.none();
+const scheduleOf = (view: AuctionView) =>
+  view.phase._tag === 'Open'
+    ? Option.some({ opened: view.phase.opened, deadline: deadlineOf(view.terms, view.phase) })
+    : Option.none();
+
+const at = (duration: Duration.Input) => DateTime.makeUnsafe(Duration.toMillis(duration));
 
 const AuctionSqlite = Layer.effect(
   CloudflareCluster.DurableObjectSqlClient,
@@ -264,8 +269,8 @@ describe('Auction', () => {
         const view = yield* auction.Start({ session: host });
 
         assert.deepStrictEqual(
-          deadlineOf(view),
-          Option.some(DateTime.makeUnsafe(Duration.toMillis(Duration.minutes(5)))),
+          scheduleOf(view),
+          Option.some({ opened: at(0), deadline: at(Duration.minutes(5)) }),
         );
       }).pipe(Effect.provide(TestLayer)),
     );
@@ -278,7 +283,7 @@ describe('Auction', () => {
         yield* TestClock.adjust('1 minute');
         const repeat = yield* auction.Start({ session: host });
 
-        assert.deepStrictEqual(deadlineOf(repeat), deadlineOf(first));
+        assert.deepStrictEqual(scheduleOf(repeat), scheduleOf(first));
       }).pipe(Effect.provide(TestLayer)),
     );
 
@@ -395,8 +400,8 @@ describe('Auction', () => {
         const view = yield* auction.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) });
 
         assert.deepStrictEqual(
-          deadlineOf(view),
-          Option.some(DateTime.makeUnsafe(Duration.toMillis(Duration.seconds(5 * 60 + 6)))),
+          scheduleOf(view),
+          Option.some({ opened: at(0), deadline: at(Duration.seconds(5 * 60 + 6)) }),
         );
       }).pipe(Effect.provide(TestLayer)),
     );
