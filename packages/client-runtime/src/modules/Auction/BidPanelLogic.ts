@@ -1,11 +1,11 @@
 import { PlaceBidError } from '@bidroom/contracts/modules/Auction/Errors';
+import { minimumBid } from '@bidroom/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
   AuctionId,
   type AuctionTerms,
   AuctionView,
   BidId,
-  minimumBid,
   Rupees,
 } from '@bidroom/contracts/modules/Auction/Schemas';
 import { Effect, Equal, Option, Schema } from 'effect';

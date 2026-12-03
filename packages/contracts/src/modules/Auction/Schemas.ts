@@ -65,14 +65,6 @@ export const AuctionPhase = Schema.TaggedUnion({
 });
 export type AuctionPhase = typeof AuctionPhase.Type;
 
-export const softClose = Duration.seconds(10);
-
-export const minimumBid = (terms: AuctionTerms, bids: ReadonlyArray<AcceptedBid>): Rupees =>
-  bids[0] === undefined ? terms.startingPrice : Rupees.make(bids[0].amount + terms.minimumRaise);
-
-export const isLeader = (bids: ReadonlyArray<AcceptedBid>, bidderId: BidderId) =>
-  bids[0]?.bidderId === bidderId;
-
 export const Presence = Schema.Struct({
   bidders: Schema.Array(BidderId),
   spectators: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),

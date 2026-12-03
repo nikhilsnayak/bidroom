@@ -47,7 +47,8 @@ packages/contracts/src/
     Errors.ts                  errors any RPC can fail with (InternalServerError)
     Middleware.ts              RPC middleware for every group (RpcDefectBoundaryMiddleware)
   modules/<Domain>/
-    Schemas.ts                 ids, data, and pure rules over them (minimumBid, isLeader)
+    Schemas.ts                 ids and data shapes: schemas, brands and their types
+    Rules.ts                   pure rules both sides must agree on (minimumBid, softClose)
     Errors.ts                  tagged errors, and each RPC's error union
     Rpcs.ts                    <Domain>Rpcs
     Middleware.ts              RPC middleware the domain defines, and the services it provides
@@ -140,6 +141,10 @@ and provide only platform layers.**
   children as a prop. Children never narrow it again from the whole value.
 - Pure helpers shared by several components of a module live in a client-runtime file named after
   their subject (`Participants.ts`, `Format.ts`).
+- A rule the backend enforces and the client must reproduce lives in contracts'
+  `modules/<Domain>/Rules.ts`: if it changed on one side only, the two would disagree about the
+  domain. A helper only the client needs stays in client-runtime, and one only the backend needs
+  stays in the backend. `Rules.ts` imports `Schemas.ts`, never the reverse.
 - `<Component>Logic.ts` holds the component's Model, Message and Events schemas, its Commands, the
   pure helpers its view needs, `.logic()` and `<Component>Layer`.
 - A Command lives in the logic file of the component that runs it and returns that component's

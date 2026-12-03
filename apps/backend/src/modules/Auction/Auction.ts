@@ -14,6 +14,7 @@ import {
   PlaceBidError,
   StartAuctionError,
 } from '@bidroom/contracts/modules/Auction/Errors';
+import { isLeader, minimumBid, softClose } from '@bidroom/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
   AuctionId,
@@ -25,11 +26,8 @@ import {
   BidId,
   BidderId,
   BidderName,
-  isLeader,
-  minimumBid,
   Presence,
   Rupees,
-  softClose,
 } from '@bidroom/contracts/modules/Auction/Schemas';
 import { SessionId } from '@bidroom/contracts/modules/Session/Schemas';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';

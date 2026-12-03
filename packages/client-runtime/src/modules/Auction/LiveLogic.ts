@@ -1,4 +1,5 @@
-import { AuctionPhase, AuctionView, softClose } from '@bidroom/contracts/modules/Auction/Schemas';
+import { softClose } from '@bidroom/contracts/modules/Auction/Rules';
+import { AuctionPhase, AuctionView } from '@bidroom/contracts/modules/Auction/Schemas';
 import { DateTime, Duration, Option, Schema, Stream } from 'effect';
 import { Component, Subscription, UiSchema } from 'effect/ui';
 
