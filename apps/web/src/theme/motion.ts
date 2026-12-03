@@ -17,6 +17,17 @@ const breathe = stylex.keyframes({
   '50%': { opacity: 0.35 },
 });
 
+const lock = stylex.keyframes({
+  '0%': { opacity: 0, transform: 'scale(1.14)' },
+  '60%': { opacity: 1, transform: 'scale(0.98)' },
+  '100%': { opacity: 1, transform: 'scale(1)' },
+});
+
+const rise = stylex.keyframes({
+  from: { opacity: 0, transform: 'translateY(0.375rem)' },
+  to: { opacity: 1, transform: 'translateY(0)' },
+});
+
 const pop = stylex.keyframes({
   from: { transform: 'scale(1.18)' },
   to: { transform: 'scale(1)' },
@@ -33,6 +44,18 @@ export const animations = stylex.create({
     animationName: settle,
     animationDuration: '320ms',
     animationTimingFunction: motion.out,
+  },
+  lock: {
+    animationName: lock,
+    animationDuration: '520ms',
+    animationTimingFunction: motion.out,
+    transformOrigin: 'left center',
+  },
+  rise: {
+    animationName: rise,
+    animationDuration: '360ms',
+    animationTimingFunction: motion.out,
+    animationFillMode: 'backwards',
   },
   pop: {
     animationName: pop,

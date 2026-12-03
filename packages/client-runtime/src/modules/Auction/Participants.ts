@@ -4,6 +4,7 @@ import {
   type AuctionRole,
   type Bidder,
   BidderId,
+  Rupees,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { UiSchema } from 'effect/ui';
 
@@ -32,4 +33,35 @@ export const standingOf = (role: AuctionRole, bids: ReadonlyArray<AcceptedBid>):
   return bids.some(({ bidderId }) => isMe(role, bidderId))
     ? Standing.Outbid({ leader: top.bidderId })
     : Standing.Trailing({ leader: top.bidderId });
+};
+
+export const Verdict = UiSchema.TaggedEnum({
+  Won: {},
+  Host: {},
+  Lost: { best: Rupees },
+  Watched: {},
+});
+export type Verdict = typeof Verdict.Type;
+
+export const Outcome = UiSchema.TaggedEnum({
+  NoBids: {},
+  Sold: { winner: BidderId, amount: Rupees, verdict: Verdict },
+});
+export type Outcome = typeof Outcome.Type;
+
+export const outcomeOf = (role: AuctionRole, bids: ReadonlyArray<AcceptedBid>): Outcome => {
+  const [top] = bids;
+  if (top === undefined) {
+    return Outcome.NoBids();
+  }
+  const { bidderId: winner, amount } = top;
+  const sold = (verdict: Verdict) => Outcome.Sold({ winner, amount, verdict });
+  if (isMe(role, winner)) {
+    return sold(Verdict.Won());
+  }
+  if (role._tag === 'Host') {
+    return sold(Verdict.Host());
+  }
+  const best = bids.find(({ bidderId }) => isMe(role, bidderId));
+  return sold(best === undefined ? Verdict.Watched() : Verdict.Lost({ best: best.amount }));
 };

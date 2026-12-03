@@ -74,7 +74,10 @@ export const AuctionPhase = Schema.TaggedUnion({
     opened: Schema.DateTimeUtcFromString,
     bids: Schema.Array(AcceptedBid),
   },
-  Closed: { bids: Schema.Array(AcceptedBid) },
+  Closed: {
+    closedAt: Schema.DateTimeUtcFromString,
+    bids: Schema.Array(AcceptedBid),
+  },
 });
 export type AuctionPhase = typeof AuctionPhase.Type;
 

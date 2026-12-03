@@ -43,7 +43,10 @@ export const AuctionStage = Html.component({
                 h.span
                   .attrs(stylex.attrs(surface.badge, styles.live))
                   .children(h.span.attrs(stylex.attrs(surface.dot, animations.breathe)), 'Live'),
-              Closed: () => h.span.attrs(stylex.attrs(surface.badge)).children('Auction ended'),
+              Closed: ({ bids }) =>
+                h.span
+                  .attrs(stylex.attrs(surface.badge))
+                  .children(bids.length === 0 ? 'Auction ended' : 'Sold'),
             }),
             connection === 'Reconnecting' &&
               h.span

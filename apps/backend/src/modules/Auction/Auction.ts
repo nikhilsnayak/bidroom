@@ -133,7 +133,7 @@ const phaseAt = (now: DateTime.Utc, state: AuctionState): AuctionPhase =>
     onSome: ({ opened, deadline }) =>
       DateTime.isLessThan(now, deadline)
         ? AuctionPhase.cases.Open.make({ opened, bids: state.bids })
-        : AuctionPhase.cases.Closed.make({ bids: state.bids }),
+        : AuctionPhase.cases.Closed.make({ closedAt: deadline, bids: state.bids }),
   });
 
 const presenceOf = (

@@ -18,6 +18,7 @@ import { deadlineOf } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   AuctionTerms,
   AuctionView,
+  ClosedPhase,
   BidId,
   Rupees,
 } from '@sellmylot/contracts/modules/Auction/Schemas';
@@ -510,7 +511,10 @@ describe('Auction', () => {
         yield* TestClock.adjust('290 seconds');
         const view = yield* awaitView(views, (view) => view.phase._tag === 'Closed');
 
-        assert.strictEqual(view.phase._tag, 'Closed');
+        assert.deepStrictEqual(
+          view.phase,
+          ClosedPhase.make({ closedAt: at('5 minutes'), bids: [] }),
+        );
       }).pipe(Effect.provide(TestLayer)),
     );
 
@@ -605,6 +609,10 @@ describe('Auction', () => {
 
         assert.isTrue(beforeExtendedDeadline.every((view) => view.phase._tag === 'Open'));
         assert.deepStrictEqual(bidsOf(atExtendedDeadline), [100]);
+        assert.deepStrictEqual(
+          atExtendedDeadline.phase._tag === 'Closed' && atExtendedDeadline.phase.closedAt,
+          at('306 seconds'),
+        );
       }).pipe(Effect.provide(TestLayer)),
     );
   });

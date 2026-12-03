@@ -33,7 +33,7 @@ describe('AuctionStage', () => {
           view: { ...waitingAuction(host), phase: closedPhase([bid(ravi, 500)]) },
           connection: 'Connected',
         })
-        .expect(Locator.text('Auction ended'))
+        .expect(Locator.text('Sold'))
         .toExist();
     }),
   );

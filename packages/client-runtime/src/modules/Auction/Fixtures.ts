@@ -53,7 +53,8 @@ export const bid = (bidderId: BidderId, amount: number): AcceptedBid => ({
 export const openPhase = (bids: ReadonlyArray<AcceptedBid> = []) =>
   OpenPhase.make({ opened, bids });
 
-export const closedPhase = (bids: ReadonlyArray<AcceptedBid> = []) => ClosedPhase.make({ bids });
+export const closedPhase = (bids: ReadonlyArray<AcceptedBid> = []) =>
+  ClosedPhase.make({ closedAt: deadlineOf(auctionDetails().terms, { opened, bids }), bids });
 
 export const deadline = deadlineOf(auctionDetails().terms, openPhase());
 
