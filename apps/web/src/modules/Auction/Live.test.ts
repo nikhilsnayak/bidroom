@@ -59,6 +59,41 @@ describe('Live', () => {
     }),
   );
 
+  it.effect('calls the last quiet seconds before the auction sells', () =>
+    Effect.gen(function* () {
+      const s = yield* live(asAsha, [bid(ravi, 500)]);
+      s.subscription(
+        'clock',
+        LiveMessage.Ticked({ now: DateTime.subtract(deadline, { seconds: 5 }) }),
+      )
+        .expect(Locator.text('Going once…'))
+        .toExist()
+        .subscription(
+          'clock',
+          LiveMessage.Ticked({ now: DateTime.subtract(deadline, { seconds: 2 }) }),
+        )
+        .expect(Locator.text('Going twice…'))
+        .toExist()
+        .expect(Locator.text('Time left'))
+        .toBeAbsent();
+    }),
+  );
+
+  it.effect('shows the clock going back when a late bid extends it', () =>
+    Effect.gen(function* () {
+      const late = { ...bid(ravi, 500), at: DateTime.subtract(deadline, { seconds: 4 }) };
+      const s = yield* live(asAsha, [late]);
+      s.subscription(
+        'clock',
+        LiveMessage.Ticked({ now: DateTime.subtract(deadline, { seconds: 3 }) }),
+      )
+        .expect(Locator.text('Reset to 0:10'))
+        .toExist()
+        .expect(Locator.text('0:09'))
+        .toExist();
+    }),
+  );
+
   it.effect('lets the leader wait instead of bidding against themselves', () =>
     Effect.gen(function* () {
       const s = yield* live(asAsha, [bid(asha, 500)]);

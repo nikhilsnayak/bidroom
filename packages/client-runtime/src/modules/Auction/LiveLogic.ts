@@ -1,5 +1,6 @@
 import { deadlineOf } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
+  type AcceptedBid,
   AuctionDetails,
   type AuctionTerms,
   OpenPhase,
@@ -23,6 +24,18 @@ export const extendedClock = (terms: AuctionTerms, phase: OpenPhase) =>
     deadlineOf(terms, phase),
     DateTime.addDuration(phase.opened, terms.duration),
   );
+
+export const callOf = (
+  left: Option.Option<Duration.Duration>,
+  bids: ReadonlyArray<AcceptedBid>,
+): Option.Option<'Once' | 'Twice' | 'Closing'> =>
+  Option.flatMap(left, (left) => {
+    const seconds = Duration.toSeconds(left);
+    if (bids.length === 0 || seconds > 6) {
+      return Option.none();
+    }
+    return Option.some(seconds === 0 ? 'Closing' : seconds <= 3 ? 'Twice' : 'Once');
+  });
 
 export const LiveLogic = Component.define({
   name: 'Live',

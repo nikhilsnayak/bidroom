@@ -30,7 +30,7 @@ SellMyLot only runs the bidding. It takes no payments, applies no jurisdiction�
 
 **Soft close.** An accepted bid with less than 10 seconds left moves the deadline to 10 seconds after that bid, so nobody wins by sniping the last instant. The deadline is therefore the later of the opening plus `duration` and the newest accepted bid plus 10 seconds. The entity stores only the opening and derives the deadline, so the deadline never moves earlier, and the auction ends only after 10 quiet seconds.
 
-**Auction view.** Show committed price and leader changes live. Clients count down to the shared deadline on their own clock and reload the full auction view on reconnect. Show accepted bids newest first with bidder name and amount to everyone with the link. Rejected attempts are visible only to the bidder.
+**Auction view.** Show committed price and leader changes live. Clients count down to the shared deadline on their own clock and reload the full auction view on reconnect. Show accepted bids newest first with bidder name and amount to everyone with the link. Rejected attempts are visible only to the bidder. Once an auction has a bid, its last 6 seconds are called on the clock: “Going once”, then “Going twice” from 3 seconds, and a late bid shows the clock going back to 0:10.
 
 ## Auction contract
 

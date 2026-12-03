@@ -4,7 +4,7 @@ import { DateTime, Duration, Effect, Option } from 'effect';
 import { Story } from 'effect/ui/testing';
 
 import { asha, auctionDetails, bid, deadline, openPhase, ravi } from './Fixtures.ts';
-import { extendedClock, LiveLogic, LiveMessage, timeLeft } from './LiveLogic.ts';
+import { callOf, extendedClock, LiveLogic, LiveMessage, timeLeft } from './LiveLogic.ts';
 
 const auction = auctionDetails(AuctionRole.cases.Bidder.make({ bidderId: asha }));
 const phase = openPhase();
@@ -37,5 +37,16 @@ describe('LiveLogic', () => {
     assert.isFalse(extendedClock(auction.terms, { ...phase, bids: [onTheBell] }));
     assert.isFalse(extendedClock(auction.terms, { ...phase, bids: [bid(ravi, 510)] }));
     assert.isFalse(extendedClock(auction.terms, phase));
+  });
+
+  it('calls the last quiet seconds once there is a bid to sell to', () => {
+    const bids = [bid(ravi, 510)];
+    const left = (seconds: number) => Option.some(Duration.seconds(seconds));
+    assert.deepStrictEqual(callOf(left(7), bids), Option.none());
+    assert.deepStrictEqual(callOf(left(6), bids), Option.some('Once'));
+    assert.deepStrictEqual(callOf(left(3), bids), Option.some('Twice'));
+    assert.deepStrictEqual(callOf(left(0), bids), Option.some('Closing'));
+    assert.deepStrictEqual(callOf(left(2), []), Option.none());
+    assert.deepStrictEqual(callOf(Option.none(), bids), Option.none());
   });
 });

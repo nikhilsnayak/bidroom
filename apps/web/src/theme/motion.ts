@@ -17,6 +17,11 @@ const breathe = stylex.keyframes({
   '50%': { opacity: 0.35 },
 });
 
+const pop = stylex.keyframes({
+  from: { transform: 'scale(1.18)' },
+  to: { transform: 'scale(1)' },
+});
+
 export const animations = stylex.create({
   enter: {
     animationName: fade,
@@ -28,6 +33,12 @@ export const animations = stylex.create({
     animationName: settle,
     animationDuration: '320ms',
     animationTimingFunction: motion.out,
+  },
+  pop: {
+    animationName: pop,
+    animationDuration: '260ms',
+    animationTimingFunction: motion.out,
+    transformOrigin: 'right center',
   },
   breathe: {
     animationName: breathe,

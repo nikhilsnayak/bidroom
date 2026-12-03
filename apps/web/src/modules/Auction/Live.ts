@@ -1,5 +1,6 @@
 import { formatClock, formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
 import {
+  callOf,
   extendedClock,
   LiveLogic,
   timeLeft,
@@ -17,7 +18,7 @@ import { Html } from 'effect/ui/html';
 
 import { animations } from '#theme/motion.ts';
 import { surface } from '#theme/surfaces.ts';
-import { colors } from '#theme/tokens.stylex.ts';
+import { colors, text } from '#theme/tokens.stylex.ts';
 
 import { BidList } from './BidList.ts';
 import { BidPanel } from './BidPanel.ts';
@@ -35,6 +36,8 @@ export const Live = Html.component(LiveLogic).make({
       Duration.isLessThanOrEqualTo(left, softClose),
     );
     const standing = standingOf(role, phase.bids);
+    const call = callOf(left, phase.bids);
+    const reset = extendedClock(terms, phase) && Option.isNone(call);
     return h.div.attrs(stylex.attrs(surface.split)).children(
       h.div.attrs(stylex.attrs(surface.pane)).children(
         h.section.attrs(stylex.attrs(surface.card, surface.hero)).children(
@@ -48,14 +51,35 @@ export const Live = Html.component(LiveLogic).make({
                 .attrs(stylex.attrs(surface.figure, animations.change))
                 .children(formatRupees(top?.amount ?? terms.startingPrice)),
             ),
-            h.div
-              .attrs(stylex.attrs(styles.clockBox))
-              .children(
-                h.p.attrs(stylex.attrs(surface.muted)).children('Time left'),
-                h.p
-                  .attrs(stylex.attrs(surface.clock, styles.clock, finalSeconds && styles.urgent))
-                  .children(Option.match(left, { onNone: () => '–:––', onSome: formatClock })),
-              ),
+            h.div.attrs(stylex.attrs(styles.clockBox)).children(
+              Option.match(call, {
+                onSome: (call) =>
+                  h.p
+                    .key(`call-${call}`)
+                    .attrs(stylex.attrs(styles.call, styles.bad, animations.pop))
+                    .children(
+                      { Once: 'Going once…', Twice: 'Going twice…', Closing: 'Closing…' }[call],
+                    ),
+                onNone: () =>
+                  reset
+                    ? h.p
+                        .key(`reset-${top?.id ?? 'none'}`)
+                        .attrs(stylex.attrs(styles.call, styles.good, animations.pop))
+                        .children(`Reset to ${formatClock(softClose)}`)
+                    : h.p.key('label').attrs(stylex.attrs(surface.muted)).children('Time left'),
+              }),
+              h.p
+                .key(`clock-${reset ? (top?.id ?? 'none') : 'steady'}`)
+                .attrs(
+                  stylex.attrs(
+                    surface.clock,
+                    styles.clock,
+                    finalSeconds && styles.urgent,
+                    reset && animations.pop,
+                  ),
+                )
+                .children(Option.match(left, { onNone: () => '–:––', onSome: formatClock })),
+            ),
           ),
           h.p
             .key(`standing-${top?.id ?? 'none'}`)
@@ -139,6 +163,7 @@ const styles = stylex.create({
     transitionDuration: '200ms',
   },
   urgent: { color: colors.danger },
+  call: { fontSize: text.body, fontWeight: 650, lineHeight: 1.3 },
   standing: { fontWeight: 500 },
   good: { color: colors.positive },
   bad: { color: colors.danger },
