@@ -47,7 +47,7 @@ export const App = Html.component({
                 .attrs(stylex.attrs(styles.brand))
                 .children(
                   h.img
-                    .attr('src', '/favicon.png')
+                    .attr('src', '/favicon.svg')
                     .attr('alt', '')
                     .attrs(stylex.attrs(styles.mark)),
                   h.span.attrs(stylex.attrs(styles.wordmark)).children('Bidroom'),
@@ -132,11 +132,8 @@ const styles = stylex.create({
     borderRadius: radii.control,
   },
   mark: {
-    width: '1.5rem',
-    height: '1.5rem',
-    alignSelf: 'center',
-    marginInlineEnd: space.xxs,
-    borderRadius: radii.control,
+    width: 'auto',
+    height: '1.25rem',
   },
   wordmark: {
     fontSize: text.lead,

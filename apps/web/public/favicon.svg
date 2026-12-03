@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 8 56 50">
+  <style>.bar{fill:#18181b}.b{fill:#22c55e}@media (prefers-color-scheme:dark){.bar{fill:#f4f4f5}}</style>
+  <path class="bar" d="M4 56V44a10 10 0 0 1 10-10h2a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/>
+  <path class="bar" d="M21 56V32a10 10 0 0 1 10-10h2a2 2 0 0 1 2 2v32a2 2 0 0 1-2 2H23a2 2 0 0 1-2-2Z"/>
+  <g class="b">
+    <rect x="38" y="8" width="20" height="23" rx="10.5"/>
+    <rect x="38" y="27" width="22" height="31" rx="13"/>
+    <rect x="38" y="8" width="13" height="50" rx="2"/>
+  </g>
+</svg>
