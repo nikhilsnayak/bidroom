@@ -1,5 +1,5 @@
-import { isMe, nameOf } from '@bidroom/client-runtime/modules/Auction/Participants';
-import { AuctionView, BidderId } from '@bidroom/contracts/modules/Auction/Schemas';
+import { isMe, nameOf } from '@sellmylot/client-runtime/modules/Auction/Participants';
+import { AuctionView, BidderId } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
 import { Html } from 'effect/ui/html';

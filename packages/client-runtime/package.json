@@ -1,5 +1,5 @@
 {
-  "name": "@bidroom/client-runtime",
+  "name": "@sellmylot/client-runtime",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@bidroom/contracts": "workspace:*",
+    "@sellmylot/contracts": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

@@ -1,11 +1,11 @@
-import { AppRpcSerialization, AppRpcs, rpcPath } from '@bidroom/contracts/AppRpcs';
-import { InternalServerError } from '@bidroom/contracts/lib/Errors';
-import { UnknownClient } from '@bidroom/contracts/modules/Session/Errors';
+import { AppRpcSerialization, AppRpcs, rpcPath } from '@sellmylot/contracts/AppRpcs';
+import { InternalServerError } from '@sellmylot/contracts/lib/Errors';
+import { UnknownClient } from '@sellmylot/contracts/modules/Session/Errors';
 import { Context, Effect, Layer, Predicate, Schedule, Schema, Stream } from 'effect';
 import { RpcClient, RpcClientError } from 'effect/rpc';
 
 export class AppRpcClient extends Context.Service<AppRpcClient>()(
-  '@bidroom/client-runtime/AppRpcClient',
+  '@sellmylot/client-runtime/AppRpcClient',
   { make: RpcClient.make(AppRpcs) },
 ) {
   static readonly layer = Layer.effect(this, this.make);

@@ -1,3 +1,4 @@
+import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
 import {
   AlreadyLeading,
   AuctionIdTaken,
@@ -13,8 +14,8 @@ import {
   OnlyHostCanStart,
   PlaceBidError,
   StartAuctionError,
-} from '@bidroom/contracts/modules/Auction/Errors';
-import { deadlineOf, isLeader, minimumBid } from '@bidroom/contracts/modules/Auction/Rules';
+} from '@sellmylot/contracts/modules/Auction/Errors';
+import { deadlineOf, isLeader, minimumBid } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
   AuctionId,
@@ -28,9 +29,8 @@ import {
   BidderName,
   Presence,
   Rupees,
-} from '@bidroom/contracts/modules/Auction/Schemas';
-import { SessionId } from '@bidroom/contracts/modules/Session/Schemas';
-import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
+} from '@sellmylot/contracts/modules/Auction/Schemas';
+import { SessionId } from '@sellmylot/contracts/modules/Session/Schemas';
 import { Array, DateTime, Effect, Option, Schema, Stream, SubscriptionRef } from 'effect';
 import { Entity } from 'effect/cluster';
 import { Rpc, RpcSchema } from 'effect/rpc';

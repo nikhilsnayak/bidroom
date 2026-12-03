@@ -1,4 +1,4 @@
-import { deadlineOf } from '@bidroom/contracts/modules/Auction/Rules';
+import { deadlineOf } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
   AuctionId,
@@ -8,7 +8,7 @@ import {
   BidId,
   BidderId,
   Rupees,
-} from '@bidroom/contracts/modules/Auction/Schemas';
+} from '@sellmylot/contracts/modules/Auction/Schemas';
 import { DateTime, Duration } from 'effect';
 
 export const auctionId = AuctionId.make('r'.repeat(22));

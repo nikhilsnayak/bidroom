@@ -70,7 +70,7 @@ const noNestedFunctionDeclaration = {
 };
 
 export default {
-  meta: { name: 'bidroom' },
+  meta: { name: 'sellmylot' },
   rules: {
     'no-inline-yield': noInlineYield,
     'no-nested-function-declaration': noNestedFunctionDeclaration,

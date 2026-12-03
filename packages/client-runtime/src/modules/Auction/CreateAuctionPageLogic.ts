@@ -1,10 +1,10 @@
-import { AuctionIdTaken } from '@bidroom/contracts/modules/Auction/Errors';
+import { AuctionIdTaken } from '@sellmylot/contracts/modules/Auction/Errors';
 import {
   AuctionId,
   AuctionTerms,
   AuctionTitle,
   Rupees,
-} from '@bidroom/contracts/modules/Auction/Schemas';
+} from '@sellmylot/contracts/modules/Auction/Schemas';
 import { Duration, Effect, Option, Schema } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Command, Component, Head, UiSchema, Validation } from 'effect/ui';

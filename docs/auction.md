@@ -1,4 +1,4 @@
-# The Bidroom auction
+# The SellMyLot auction
 
 A host creates an auction, shares its link, and starts the auction when ready. Guests can watch, and bidders place bids on one item and see the current leader, next minimum bid, and time remaining. After closing, the same link shows the result and accepted bid history.
 
@@ -17,7 +17,7 @@ A host creates an auction, shares its link, and starts the auction when ready. G
 
 **Host, guest, and bidder.** The host creates the auction and owns the host controls. A guest can watch through the invite link. Joining under a name makes a guest a bidder, eligible to bid once the auction opens. The host cannot bid.
 
-**Session.** One private session identifies one caller. Tabs that share the session cookie act as the same caller. Reopening the link restores the caller’s role while the session is available. Bidroom has no accounts or profiles. Cross-device identity recovery is deferred.
+**Session.** One private session identifies one caller. Tabs that share the session cookie act as the same caller. Reopening the link restores the caller’s role while the session is available. SellMyLot has no accounts or profiles. Cross-device identity recovery is deferred.
 
 **Bidder list.** Bidders appear in the list as soon as they join and keep their place across disconnects. Joining needs no ready signal. Each bidder has a public, auction-scoped ID and a name. Names are unique per auction after trimming surrounding spaces and ignoring case. A bidder can rename themselves until their first accepted bid and keeps the same ID.
 

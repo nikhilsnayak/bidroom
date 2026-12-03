@@ -1,4 +1,4 @@
-import { ShareAuction } from '@bidroom/client-runtime/modules/Auction/HostControlsLogic';
+import { ShareAuction } from '@sellmylot/client-runtime/modules/Auction/HostControlsLogic';
 import { Effect } from 'effect';
 import { Toaster } from 'effect/ui/kit';
 

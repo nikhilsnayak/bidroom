@@ -1,4 +1,4 @@
-import { AuctionId } from '@bidroom/contracts/modules/Auction/Schemas';
+import { AuctionId } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Component, Head } from 'effect/ui';

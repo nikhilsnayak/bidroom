@@ -1,5 +1,5 @@
-import { AuctionRpcs } from '@bidroom/contracts/modules/Auction/Rpcs';
-import { CurrentSession } from '@bidroom/contracts/modules/Session/Middleware';
+import { AuctionRpcs } from '@sellmylot/contracts/modules/Auction/Rpcs';
+import { CurrentSession } from '@sellmylot/contracts/modules/Session/Middleware';
 import { Effect, Stream } from 'effect';
 
 import { deliveryFailures } from '#lib/cluster/DeliveryFailure.ts';

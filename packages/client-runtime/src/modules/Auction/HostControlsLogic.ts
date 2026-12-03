@@ -1,5 +1,5 @@
-import { StartAuctionError } from '@bidroom/contracts/modules/Auction/Errors';
-import { AuctionId } from '@bidroom/contracts/modules/Auction/Schemas';
+import { StartAuctionError } from '@sellmylot/contracts/modules/Auction/Errors';
+import { AuctionId } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { Effect, Schema } from 'effect';
 import { Command, Component, UiSchema, UiStruct } from 'effect/ui';
 

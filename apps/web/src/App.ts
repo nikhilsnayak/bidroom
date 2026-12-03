@@ -1,4 +1,4 @@
-import { AuctionId } from '@bidroom/contracts/modules/Auction/Schemas';
+import { AuctionId } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
@@ -35,7 +35,7 @@ export const App = Html.component({
     subscriptions: ({ model }) => [
       Router.subscription(AppRoute, model, (route) => AppMessage.ChangedRoute({ route })),
     ],
-    head: () => [Head.titleTemplate((title) => `${title} · Bidroom`), HtmlHead.lang('en')],
+    head: () => [Head.titleTemplate((title) => `${title} · SellMyLot`), HtmlHead.lang('en')],
     view: (h, route) =>
       ToastProvider(h, {
         view: (toasts) =>
@@ -50,7 +50,7 @@ export const App = Html.component({
                     .attr('src', '/favicon.svg')
                     .attr('alt', '')
                     .attrs(stylex.attrs(styles.mark)),
-                  h.span.attrs(stylex.attrs(styles.wordmark)).children('Bidroom'),
+                  h.span.attrs(stylex.attrs(styles.wordmark)).children('SellMyLot'),
                 ),
             ),
             h.main.attrs(stylex.attrs(styles.main)).children(
@@ -68,7 +68,7 @@ export const App = Html.component({
                     .attrs(stylex.attrs(styles.page))
                     .children(
                       h.h1.attrs(stylex.attrs(styles.heading)).children('Page not found'),
-                      h.a.attr('href', AppRoute.Home.href()).children('Back to Bidroom'),
+                      h.a.attr('href', AppRoute.Home.href()).children('Back to SellMyLot'),
                     ),
               }),
             ),

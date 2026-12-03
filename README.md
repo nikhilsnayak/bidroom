@@ -1,4 +1,4 @@
-# Bidroom
+# SellMyLot
 
 A real-time auction platform built with Cloudflare, Alchemy, Vite+, and Effect. See [the auction rules](docs/auction.md) and [decisions](docs/decisions).
 

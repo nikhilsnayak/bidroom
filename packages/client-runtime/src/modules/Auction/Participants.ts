@@ -2,7 +2,7 @@ import {
   type AcceptedBid,
   type AuctionView,
   BidderId,
-} from '@bidroom/contracts/modules/Auction/Schemas';
+} from '@sellmylot/contracts/modules/Auction/Schemas';
 import { UiSchema } from 'effect/ui';
 
 export const isMe = (view: AuctionView, bidderId: BidderId) =>

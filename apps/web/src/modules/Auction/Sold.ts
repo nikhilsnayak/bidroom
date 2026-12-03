@@ -1,6 +1,6 @@
-import { formatRupees } from '@bidroom/client-runtime/modules/Auction/Format';
-import { isMe, nameOf } from '@bidroom/client-runtime/modules/Auction/Participants';
-import { AcceptedBid, AuctionView } from '@bidroom/contracts/modules/Auction/Schemas';
+import { formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
+import { isMe, nameOf } from '@sellmylot/client-runtime/modules/Auction/Participants';
+import { AcceptedBid, AuctionView } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
 import { Html } from 'effect/ui/html';

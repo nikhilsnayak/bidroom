@@ -1,7 +1,7 @@
-import { OpenPhase } from '@bidroom/client-runtime/modules/Auction/LiveLogic';
-import { isMe } from '@bidroom/client-runtime/modules/Auction/Participants';
-import { deadlineOf, softClose } from '@bidroom/contracts/modules/Auction/Rules';
-import { type AcceptedBid, AuctionView } from '@bidroom/contracts/modules/Auction/Schemas';
+import { OpenPhase } from '@sellmylot/client-runtime/modules/Auction/LiveLogic';
+import { isMe } from '@sellmylot/client-runtime/modules/Auction/Participants';
+import { deadlineOf, softClose } from '@sellmylot/contracts/modules/Auction/Rules';
+import { type AcceptedBid, AuctionView } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { DateTime, Duration, Option, Schema } from 'effect';
 import { Html } from 'effect/ui/html';

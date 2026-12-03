@@ -1,6 +1,10 @@
-import { BidTooLow } from '@bidroom/contracts/modules/Auction/Errors';
-import { type AcceptedBid, AuctionRole, Rupees } from '@bidroom/contracts/modules/Auction/Schemas';
 import { assert, describe, it } from '@effect/vitest';
+import { BidTooLow } from '@sellmylot/contracts/modules/Auction/Errors';
+import {
+  type AcceptedBid,
+  AuctionRole,
+  Rupees,
+} from '@sellmylot/contracts/modules/Auction/Schemas';
 import { Effect } from 'effect';
 import { Story } from 'effect/ui/testing';
 

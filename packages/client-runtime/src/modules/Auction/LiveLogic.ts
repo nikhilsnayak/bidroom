@@ -1,9 +1,9 @@
-import { deadlineOf } from '@bidroom/contracts/modules/Auction/Rules';
+import { deadlineOf } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   AuctionPhase,
   type AuctionTerms,
   AuctionView,
-} from '@bidroom/contracts/modules/Auction/Schemas';
+} from '@sellmylot/contracts/modules/Auction/Schemas';
 import { DateTime, Duration, Option, Schema, Stream } from 'effect';
 import { Component, Subscription, UiSchema } from 'effect/ui';
 

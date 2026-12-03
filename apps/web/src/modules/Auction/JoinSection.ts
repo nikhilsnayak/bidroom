@@ -5,7 +5,7 @@ import {
   JoinSectionLayer,
   JoinSectionLogic,
   JoinSectionMessage,
-} from '@bidroom/client-runtime/modules/Auction/JoinSectionLogic';
+} from '@sellmylot/client-runtime/modules/Auction/JoinSectionLogic';
 import * as stylex from '@stylexjs/stylex';
 import { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';

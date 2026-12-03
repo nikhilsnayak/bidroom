@@ -1,5 +1,5 @@
 {
-  "name": "@bidroom/backend",
+  "name": "@sellmylot/backend",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -16,8 +16,8 @@
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
-    "@bidroom/contracts": "workspace:*",
     "@effect/platform-cloudflare": "catalog:",
+    "@sellmylot/contracts": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

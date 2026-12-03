@@ -1,4 +1,4 @@
-import { AuctionId } from '@bidroom/contracts/modules/Auction/Schemas';
+import { AuctionId } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { Route } from 'effect/ui';
 
 export const AppRoute = Route.union({

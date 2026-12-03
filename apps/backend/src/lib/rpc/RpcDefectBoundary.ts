@@ -1,5 +1,5 @@
-import { InternalServerError } from '@bidroom/contracts/lib/Errors';
-import { RpcDefectBoundaryMiddleware } from '@bidroom/contracts/lib/Middleware';
+import { InternalServerError } from '@sellmylot/contracts/lib/Errors';
+import { RpcDefectBoundaryMiddleware } from '@sellmylot/contracts/lib/Middleware';
 import { Cause, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 

@@ -1,5 +1,5 @@
-import { AuctionNotFound } from '@bidroom/contracts/modules/Auction/Errors';
-import { AuctionId, AuctionView } from '@bidroom/contracts/modules/Auction/Schemas';
+import { AuctionNotFound } from '@sellmylot/contracts/modules/Auction/Errors';
+import { AuctionId, AuctionView } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { Effect, Schema, Stream } from 'effect';
 import { Query } from 'effect/ui';
 

@@ -242,15 +242,15 @@ importers:
       '@alchemy.run/cloudflare':
         specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.0))(effect@4.2.0)(typescript@7.0.2)
-      '@bidroom/oxlint-plugin':
-        specifier: workspace:*
-        version: link:tooling/oxlint
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@effect/tsgo':
         specifier: 'catalog:'
         version: 0.74.1
+      '@sellmylot/oxlint-plugin':
+        specifier: workspace:*
+        version: link:tooling/oxlint
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -272,12 +272,12 @@ importers:
       '@alchemy.run/cloudflare':
         specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.0))(effect@4.2.0)(typescript@7.0.2)
-      '@bidroom/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
       '@effect/platform-cloudflare':
         specifier: 'catalog:'
         version: 4.2.0(patch_hash=258e820c6977eb5aa2f7dece2c1e23457b2c3c6e92241958163b7a20289946c8)(@alchemy.run/cloudflare@2.0.0-beta.87(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.0))(effect@4.2.0)(typescript@7.0.2))(effect@4.2.0)
+      '@sellmylot/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       effect:
         specifier: 'catalog:'
         version: 4.2.0
@@ -300,10 +300,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@bidroom/client-runtime':
+      '@sellmylot/client-runtime':
         specifier: workspace:*
         version: link:../../packages/client-runtime
-      '@bidroom/contracts':
+      '@sellmylot/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       '@stylexjs/stylex':
@@ -316,15 +316,15 @@ importers:
       '@alchemy.run/cloudflare':
         specifier: 'catalog:'
         version: 2.0.0-beta.87(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.0))(effect@4.2.0)(typescript@7.0.2)
-      '@bidroom/backend':
-        specifier: workspace:*
-        version: link:../backend
       '@effect/ui-devtools':
         specifier: 'catalog:'
         version: 4.2.0(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(vitest@5.1.1)
+      '@sellmylot/backend':
+        specifier: workspace:*
+        version: link:../backend
       '@stylexjs/unplugin':
         specifier: 'catalog:'
         version: 0.19.2(unplugin@2.3.11)
@@ -343,7 +343,7 @@ importers:
 
   packages/client-runtime:
     dependencies:
-      '@bidroom/contracts':
+      '@sellmylot/contracts':
         specifier: workspace:*
         version: link:../contracts
       effect:

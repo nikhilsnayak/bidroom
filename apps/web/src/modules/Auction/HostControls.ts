@@ -4,7 +4,7 @@ import {
   HostControlsMessage,
   isStartLocked,
   startAuctionErrorMessage,
-} from '@bidroom/client-runtime/modules/Auction/HostControlsLogic';
+} from '@sellmylot/client-runtime/modules/Auction/HostControlsLogic';
 import * as stylex from '@stylexjs/stylex';
 import { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';

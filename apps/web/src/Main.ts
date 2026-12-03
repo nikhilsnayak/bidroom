@@ -1,4 +1,4 @@
-import { AppRpcClient } from '@bidroom/client-runtime/AppRpcClient';
+import { AppRpcClient } from '@sellmylot/client-runtime/AppRpcClient';
 import { Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { FetchHttpClient } from 'effect/http';

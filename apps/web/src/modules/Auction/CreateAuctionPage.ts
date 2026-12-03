@@ -5,7 +5,7 @@ import {
   CreateAuctionPageLogic,
   CreateAuctionPageMessage,
   isSubmitting,
-} from '@bidroom/client-runtime/modules/Auction/CreateAuctionPageLogic';
+} from '@sellmylot/client-runtime/modules/Auction/CreateAuctionPageLogic';
 import * as stylex from '@stylexjs/stylex';
 import { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';

@@ -14,7 +14,7 @@ export default defineConfig({
   lint: {
     extends: [recommended],
     jsPlugins: [
-      { name: 'bidroom', specifier: '@bidroom/oxlint-plugin' },
+      { name: 'sellmylot', specifier: '@sellmylot/oxlint-plugin' },
       { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
     ],
     ignorePatterns: ['**/vendor/**', '**/node_modules/**', '**/dist/**'],
@@ -25,8 +25,8 @@ export default defineConfig({
     rules: {
       curly: 'error',
       'import/no-duplicates': 'error',
-      'bidroom/no-nested-function-declaration': 'error',
-      'bidroom/no-inline-yield': 'error',
+      'sellmylot/no-nested-function-declaration': 'error',
+      'sellmylot/no-inline-yield': 'error',
       'vite-plus/prefer-vite-plus-imports': 'error',
       'effecttsgo/unstable-api-usage': 'off',
       'effecttsgo/experimental-api-usage': 'off',

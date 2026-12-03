@@ -1,9 +1,9 @@
 {
-  "name": "@bidroom/oxlint-plugin",
+  "name": "@sellmylot/oxlint-plugin",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/bidroom.js",
+  "exports": "./src/sellmylot.js",
   "scripts": {
     "test": "vp test"
   },

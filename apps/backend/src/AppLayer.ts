@@ -1,4 +1,4 @@
-import { AppRpcSerialization, AppRpcs, rpcPath } from '@bidroom/contracts/AppRpcs';
+import { AppRpcSerialization, AppRpcs, rpcPath } from '@sellmylot/contracts/AppRpcs';
 import { Context, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
@@ -29,7 +29,7 @@ export const AppLayer = Layer.mergeAll(RpcLayer, HealthRoute, CorsLayer).pipe(
 const makeHttpApp = HttpRouter.toHttpEffect(AppLayer);
 
 export class HttpApp extends Context.Service<HttpApp, Effect.Success<typeof makeHttpApp>>()(
-  '@bidroom/backend/HttpApp',
+  '@sellmylot/backend/HttpApp',
 ) {
   static readonly layer = Layer.effect(this, makeHttpApp);
 }

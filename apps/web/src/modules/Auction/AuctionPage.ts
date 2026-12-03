@@ -1,8 +1,8 @@
-import { requestErrorMessage } from '@bidroom/client-runtime/AppRpcClient';
+import { requestErrorMessage } from '@sellmylot/client-runtime/AppRpcClient';
 import {
   AuctionPageLayer,
   AuctionPageLogic,
-} from '@bidroom/client-runtime/modules/Auction/AuctionPageLogic';
+} from '@sellmylot/client-runtime/modules/Auction/AuctionPageLogic';
 import * as stylex from '@stylexjs/stylex';
 import { AsyncResult } from 'effect/reactivity';
 import { Component } from 'effect/ui';

@@ -1,12 +1,12 @@
+import { describe, it } from '@effect/vitest';
 import {
   asha,
   bid,
   openAuction,
   openPhase,
   ravi,
-} from '@bidroom/client-runtime/modules/Auction/Fixtures';
-import { AuctionRole } from '@bidroom/contracts/modules/Auction/Schemas';
-import { describe, it } from '@effect/vitest';
+} from '@sellmylot/client-runtime/modules/Auction/Fixtures';
+import { AuctionRole } from '@sellmylot/contracts/modules/Auction/Schemas';
 import { DateTime, Effect, Option } from 'effect';
 import { HtmlScene } from 'effect/ui/html/testing';
 import { Locator } from 'effect/ui/testing';

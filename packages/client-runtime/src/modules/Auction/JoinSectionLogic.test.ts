@@ -1,5 +1,5 @@
-import { AuctionNotFound, BidderNameTaken } from '@bidroom/contracts/modules/Auction/Errors';
 import { assert, describe, it } from '@effect/vitest';
+import { AuctionNotFound, BidderNameTaken } from '@sellmylot/contracts/modules/Auction/Errors';
 import { Effect } from 'effect';
 import { Story } from 'effect/ui/testing';
 

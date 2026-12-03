@@ -7,7 +7,7 @@ import Backend from './apps/backend/Backend.ts';
 import Web from './apps/web/Web.ts';
 
 export default Alchemy.Stack(
-  'Bidroom',
+  'SellMyLot',
   {
     providers: Cloudflare.providers(),
     state: Layer.unwrap(

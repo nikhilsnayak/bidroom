@@ -1,5 +1,5 @@
-import { PlaceBidError } from '@bidroom/contracts/modules/Auction/Errors';
-import { minimumBid } from '@bidroom/contracts/modules/Auction/Rules';
+import { PlaceBidError } from '@sellmylot/contracts/modules/Auction/Errors';
+import { minimumBid } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   AcceptedBid,
   AuctionId,
@@ -7,7 +7,7 @@ import {
   AuctionView,
   BidId,
   Rupees,
-} from '@bidroom/contracts/modules/Auction/Schemas';
+} from '@sellmylot/contracts/modules/Auction/Schemas';
 import { Effect, Equal, Option, Schema } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Command, Component, UiSchema } from 'effect/ui';

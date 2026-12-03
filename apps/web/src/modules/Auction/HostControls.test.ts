@@ -1,9 +1,9 @@
-import { auctionId } from '@bidroom/client-runtime/modules/Auction/Fixtures';
+import { describe, it } from '@effect/vitest';
+import { auctionId } from '@sellmylot/client-runtime/modules/Auction/Fixtures';
 import {
   HostControlsMessage,
   StartAuction,
-} from '@bidroom/client-runtime/modules/Auction/HostControlsLogic';
-import { describe, it } from '@effect/vitest';
+} from '@sellmylot/client-runtime/modules/Auction/HostControlsLogic';
 import { Effect } from 'effect';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 

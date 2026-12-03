@@ -5,10 +5,10 @@ import { UnknownClient } from './Errors.ts';
 import { SessionId } from './Schemas.ts';
 
 export class CurrentSession extends Context.Service<CurrentSession, SessionId>()(
-  '@bidroom/contracts/Session/CurrentSession',
+  '@sellmylot/contracts/Session/CurrentSession',
 ) {}
 
 export class SessionMiddleware extends RpcMiddleware.Service<
   SessionMiddleware,
   { provides: CurrentSession }
->()('@bidroom/contracts/Session/SessionMiddleware', { error: UnknownClient }) {}
+>()('@sellmylot/contracts/Session/SessionMiddleware', { error: UnknownClient }) {}

@@ -5,9 +5,9 @@ import {
   BidPanelMessage,
   bidStatus,
   placeBidErrorMessage,
-} from '@bidroom/client-runtime/modules/Auction/BidPanelLogic';
-import { formatRupees } from '@bidroom/client-runtime/modules/Auction/Format';
-import { nameOf, standingOf } from '@bidroom/client-runtime/modules/Auction/Participants';
+} from '@sellmylot/client-runtime/modules/Auction/BidPanelLogic';
+import { formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
+import { nameOf, standingOf } from '@sellmylot/client-runtime/modules/Auction/Participants';
 import * as stylex from '@stylexjs/stylex';
 import { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';

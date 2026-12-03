@@ -1,11 +1,11 @@
-import { formatClock, formatRupees } from '@bidroom/client-runtime/modules/Auction/Format';
+import { formatClock, formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
 import {
   extendedClock,
   LiveLogic,
   timeLeft,
-} from '@bidroom/client-runtime/modules/Auction/LiveLogic';
-import { isMe, nameOf, standingOf } from '@bidroom/client-runtime/modules/Auction/Participants';
-import { softClose } from '@bidroom/contracts/modules/Auction/Rules';
+} from '@sellmylot/client-runtime/modules/Auction/LiveLogic';
+import { isMe, nameOf, standingOf } from '@sellmylot/client-runtime/modules/Auction/Participants';
+import { softClose } from '@sellmylot/contracts/modules/Auction/Rules';
 import * as stylex from '@stylexjs/stylex';
 import { Duration, Option } from 'effect';
 import { Html } from 'effect/ui/html';

@@ -1,6 +1,6 @@
-import { InternalServerError } from '@bidroom/contracts/lib/Errors';
-import { RpcDefectBoundaryMiddleware } from '@bidroom/contracts/lib/Middleware';
 import { assert, it } from '@effect/vitest';
+import { InternalServerError } from '@sellmylot/contracts/lib/Errors';
+import { RpcDefectBoundaryMiddleware } from '@sellmylot/contracts/lib/Middleware';
 import { Effect, Layer, Logger, Schema } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Rpc, RpcGroup, RpcTest } from 'effect/rpc';

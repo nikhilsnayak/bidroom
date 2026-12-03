@@ -1,5 +1,5 @@
 {
-  "name": "@bidroom/root",
+  "name": "@sellmylot/root",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,9 +12,9 @@
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
-    "@bidroom/oxlint-plugin": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@effect/tsgo": "catalog:",
+    "@sellmylot/oxlint-plugin": "workspace:*",
     "@types/node": "catalog:",
     "alchemy": "catalog:",
     "effect": "catalog:",

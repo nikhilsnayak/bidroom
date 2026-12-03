@@ -13,7 +13,7 @@ describe('App', () => {
       });
       s.expect(HtmlLocator.role('heading', { name: 'Page not found' }))
         .toExist()
-        .expect(HtmlLocator.role('link', { name: 'Back to Bidroom' }))
+        .expect(HtmlLocator.role('link', { name: 'Back to SellMyLot' }))
         .toExist();
     }),
   );

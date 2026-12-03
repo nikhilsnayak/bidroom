@@ -1,5 +1,5 @@
 {
-  "name": "@bidroom/web",
+  "name": "@sellmylot/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,16 +14,16 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@bidroom/client-runtime": "workspace:*",
-    "@bidroom/contracts": "workspace:*",
+    "@sellmylot/client-runtime": "workspace:*",
+    "@sellmylot/contracts": "workspace:*",
     "@stylexjs/stylex": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
-    "@bidroom/backend": "workspace:*",
     "@effect/ui-devtools": "catalog:",
     "@effect/vitest": "catalog:",
+    "@sellmylot/backend": "workspace:*",
     "@stylexjs/unplugin": "catalog:",
     "alchemy": "catalog:",
     "typescript": "catalog:",

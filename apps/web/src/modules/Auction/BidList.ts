@@ -1,5 +1,5 @@
-import { formatRupees } from '@bidroom/client-runtime/modules/Auction/Format';
-import { AcceptedBid, AuctionView } from '@bidroom/contracts/modules/Auction/Schemas';
+import { formatRupees } from '@sellmylot/client-runtime/modules/Auction/Format';
+import { AcceptedBid, AuctionView } from '@sellmylot/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { Schema } from 'effect';
 import { Html } from 'effect/ui/html';

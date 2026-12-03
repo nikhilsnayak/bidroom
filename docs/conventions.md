@@ -179,4 +179,4 @@ and provide only platform layers.**
 - A package's `exports` expose only what other packages import: `./modules/*` and `./lib/*` as files
   without the `.ts` (`"./modules/*": "./src/modules/*.ts"`), and entry points by name (`./AppRpcs`,
   `./AppRpcClient`). Other packages import the exact file:
-  `@bidroom/contracts/modules/Auction/Schemas`.
+  `@sellmylot/contracts/modules/Auction/Schemas`.

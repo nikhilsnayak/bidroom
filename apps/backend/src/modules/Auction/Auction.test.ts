@@ -1,3 +1,6 @@
+import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
+import { SqliteClient } from '@effect/sql-sqlite-node';
+import { assert, describe, it } from '@effect/vitest';
 import {
   AlreadyLeading,
   AuctionIdTaken,
@@ -9,18 +12,15 @@ import {
   HostCannotJoin,
   NotABidder,
   OnlyHostCanStart,
-} from '@bidroom/contracts/modules/Auction/Errors';
-import { deadlineOf } from '@bidroom/contracts/modules/Auction/Rules';
+} from '@sellmylot/contracts/modules/Auction/Errors';
+import { deadlineOf } from '@sellmylot/contracts/modules/Auction/Rules';
 import {
   AuctionTerms,
   AuctionView,
   BidId,
   Rupees,
-} from '@bidroom/contracts/modules/Auction/Schemas';
-import { SessionId } from '@bidroom/contracts/modules/Session/Schemas';
-import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
-import { SqliteClient } from '@effect/sql-sqlite-node';
-import { assert, describe, it } from '@effect/vitest';
+} from '@sellmylot/contracts/modules/Auction/Schemas';
+import { SessionId } from '@sellmylot/contracts/modules/Session/Schemas';
 import { DateTime, Duration, Effect, Layer, Option, Queue, Stream } from 'effect';
 import { Entity, ShardingConfig } from 'effect/cluster';
 import { SqlClient } from 'effect/sql';

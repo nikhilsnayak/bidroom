@@ -1,5 +1,5 @@
-import { AuctionRole } from '@bidroom/contracts/modules/Auction/Schemas';
 import { assert, describe, it } from '@effect/vitest';
+import { AuctionRole } from '@sellmylot/contracts/modules/Auction/Schemas';
 
 import { asha, bid, openAuction, ravi } from './Fixtures.ts';
 import { standingOf } from './Participants.ts';
