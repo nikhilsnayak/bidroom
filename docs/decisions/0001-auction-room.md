@@ -19,7 +19,7 @@ Verified locally under `pnpm dev` on branch `spike/live-room`. A volatile entity
 - The browser RPC server is built inside the cluster layer, because its handlers need the cluster's `Sharding`.
 - An open watch is a running handler, so `Watch` runs under `Rpc.fork`. The room keeps the default handler concurrency of 1, which serializes every write.
 - The room keeps its state in memory and reloads it from SQLite after each write. Each watcher builds its own view from that state, and wakes at the deadline to announce the close.
-- WebSockets were considered and rejected. Effect's Worker request cannot upgrade a connection, and the adapter's Durable Object class has no WebSocket handlers. A socket would replace only the browser-to-Worker hop and need custom glue.
+- WebSockets were considered and rejected. Effect's Worker request cannot upgrade a connection, and the adapter's Durable Object class has no WebSocket handlers ([#11471](https://github.com/Effect-TS/effect/issues/11471)). A socket would replace only the browser-to-Worker hop and need custom glue.
 - A watcher keeps the room's Durable Object from hibernating.
 - Not yet verified when deployed: the Cloudflare edge likely closes responses idle for about 100 seconds. The backend sends a view every 25 seconds as a keep-alive, and the client resubscribes after 40 seconds of silence.
 
@@ -27,7 +27,7 @@ Verified locally under `pnpm dev` on branch `spike/live-room`. A volatile entity
 
 `patches/@effect__platform-cloudflare@4.2.0.patch` changes the published adapter in two ways:
 
-- A stream chunk the caller doesn't acknowledge within 10 seconds ends a non-persisted stream. A Worker whose browser disconnected cannot reach the Durable Object to interrupt the `Watch`, so without the timeout the watcher would hold the Durable Object awake forever. Local `pnpm dev` never propagates a disconnect, so this is the only cleanup there too.
-- `durableObjectSqlClient` passes options to each entity's SQL client. The backend uses it for snake_case column names.
+- A stream chunk the caller doesn't acknowledge within 10 seconds ends a non-persisted stream. A Worker whose browser disconnected cannot reach the Durable Object to interrupt the `Watch`. Without the timeout, the `Watch` would wait on the acknowledgement for as long as the room stays in memory: its finalizer would not run, and the viewer who left would still count as watching. Local `pnpm dev` never propagates a disconnect, so this is the only cleanup there too. Reported upstream as [#11472](https://github.com/Effect-TS/effect/issues/11472).
+- `durableObjectSqlClient` passes options to each entity's SQL client. The backend uses it for snake_case column names. Proposed upstream in [#11473](https://github.com/Effect-TS/effect/pull/11473).
 
 The patch edits only `dist/`, the code that runs. Remove each change when an adapter release includes it.
