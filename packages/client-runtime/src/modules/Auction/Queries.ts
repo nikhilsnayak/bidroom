@@ -1,9 +1,9 @@
 import { AuctionNotFound } from '@bidroom/contracts/modules/Auction/Errors';
 import { AuctionId, AuctionView } from '@bidroom/contracts/modules/Auction/Schemas';
-import { Effect, Schedule, Schema, Stream } from 'effect';
+import { Effect, Schema, Stream } from 'effect';
 import { Query } from 'effect/ui';
 
-import { AppRpcClient, isTransient, RequestError } from '../../AppRpcClient.ts';
+import { AppRpcClient, RequestError, withStreamPolicy } from '../../AppRpcClient.ts';
 
 export const WatchAuctionFailure = Schema.Union([AuctionNotFound, RequestError]);
 export type WatchAuctionFailure = typeof WatchAuctionFailure.Type;
@@ -18,12 +18,7 @@ export class WatchAuction extends Query.StreamService<WatchAuction>()('Auction/W
     Effect.gen(function* () {
       const client = yield* AppRpcClient;
       return ({ auctionId }) =>
-        client['Auction.Watch']({ auctionId }).pipe(
-          Stream.forever,
-          Stream.retry(($) =>
-            $(Schedule.spaced('1 second')).pipe(Schedule.while(({ input }) => isTransient(input))),
-          ),
-        );
+        client['Auction.Watch']({ auctionId }).pipe(Stream.forever, withStreamPolicy);
     }),
   );
 }

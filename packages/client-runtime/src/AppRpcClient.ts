@@ -1,7 +1,7 @@
 import { AppRpcSerialization, AppRpcs, rpcPath } from '@bidroom/contracts/AppRpcs';
 import { InternalServerError } from '@bidroom/contracts/lib/Errors';
 import { UnknownClient } from '@bidroom/contracts/modules/Session/Errors';
-import { Context, Effect, Layer, Predicate, Schedule, Schema } from 'effect';
+import { Context, Effect, Layer, Predicate, Schedule, Schema, Stream } from 'effect';
 import { RpcClient, RpcClientError } from 'effect/rpc';
 
 export class AppRpcClient extends Context.Service<AppRpcClient>()(
@@ -33,13 +33,9 @@ const clientFailure = (message: string, cause: unknown) =>
     reason: new RpcClientError.RpcClientDefect({ message, cause }),
   });
 
-export const catchResponseDefects = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  effect.pipe(
-    Effect.catchDefect((defect) =>
-      Effect.logError(defect).pipe(
-        Effect.andThen(Effect.fail(clientFailure('The response could not be read.', defect))),
-      ),
-    ),
+const unreadableResponse = (defect: unknown) =>
+  Effect.logError(defect).pipe(
+    Effect.andThen(Effect.fail(clientFailure('The response could not be read.', defect))),
   );
 
 export const isTransient = (error: unknown) =>
@@ -51,13 +47,21 @@ export const withRequestPolicy = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
       duration: requestTimeout,
       orElse: () => Effect.fail(clientFailure('The server did not answer in time.', null)),
     }),
-    catchResponseDefects,
+    Effect.catchDefect(unreadableResponse),
     Effect.retry(($) =>
       $(Schedule.exponential('250 millis')).pipe(
         Schedule.upTo({ times: 3 }),
         Schedule.while(({ input }) => isTransient(input)),
       ),
     ),
+  );
+
+export const withStreamPolicy = <A, E, R>(stream: Stream.Stream<A, E, R>) =>
+  stream.pipe(
+    Stream.retry(($) =>
+      $(Schedule.spaced('1 second')).pipe(Schedule.while(({ input }) => isTransient(input))),
+    ),
+    Stream.catchDefect((defect) => Stream.fromEffect(unreadableResponse(defect))),
   );
 
 const isUnreachable = (error: RpcClientError.RpcClientError) =>
