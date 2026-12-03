@@ -10,7 +10,7 @@ catalog:
   '@effect/platform-cloudflare': 4.2.0
   '@effect/platform-node': 4.2.0
   '@effect/sql-sqlite-node': 4.2.0
-  '@effect/tsgo': 0.74.1
+  '@effect/tsgo': 0.74.3
   '@effect/ui-devtools': 4.2.0
   '@effect/vitest': 4.2.0
   '@stylexjs/stylex': 0.19.2
@@ -19,8 +19,8 @@ catalog:
   alchemy: 2.0.0-beta.88
   effect: 4.2.0
   typescript: ^7.0.2
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vite-plus: 1.8.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
 overrides:
   vite@*: 'catalog:'
 allowBuilds:
@@ -48,5 +48,23 @@ minimumReleaseAgeExclude:
   - '@distilled.cloud/iceberg@1.0.0-rc.23'
   - '@distilled.cloud/s3@1.0.0-rc.23'
   - alchemy@2.0.0-beta.88
+  - '@effect/tsgo-darwin-arm64@0.74.3'
+  - '@effect/tsgo-darwin-x64@0.74.3'
+  - '@effect/tsgo-linux-arm64@0.74.3'
+  - '@effect/tsgo-linux-arm@0.74.3'
+  - '@effect/tsgo-linux-x64@0.74.3'
+  - '@effect/tsgo-win32-arm64@0.74.3'
+  - '@effect/tsgo-win32-x64@0.74.3'
+  - '@effect/tsgo@0.74.3'
+  - '@voidzero-dev/vite-plus-core@8.4.0'
+  - '@voidzero-dev/vite-plus-darwin-arm64@1.9.0'
+  - '@voidzero-dev/vite-plus-darwin-x64@1.9.0'
+  - '@voidzero-dev/vite-plus-linux-arm64-gnu@1.9.0'
+  - '@voidzero-dev/vite-plus-linux-arm64-musl@1.9.0'
+  - '@voidzero-dev/vite-plus-linux-x64-gnu@1.9.0'
+  - '@voidzero-dev/vite-plus-linux-x64-musl@1.9.0'
+  - '@voidzero-dev/vite-plus-win32-arm64-msvc@1.9.0'
+  - '@voidzero-dev/vite-plus-win32-x64-msvc@1.9.0'
+  - vite-plus@1.9.0
 patchedDependencies:
   '@effect/platform-cloudflare@4.2.0': patches/@effect__platform-cloudflare@4.2.0.patch
