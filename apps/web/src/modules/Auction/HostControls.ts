@@ -14,6 +14,8 @@ import { button, field } from '#theme/controls.ts';
 import { surface } from '#theme/surfaces.ts';
 import { space } from '#theme/tokens.stylex.ts';
 
+import { ShareAuctionLayer } from './ShareAuction.ts';
+
 export const HostControls = Html.component(HostControlsLogic)
   .make({
     view: (h, model) => {
@@ -28,6 +30,9 @@ export const HostControls = Html.component(HostControlsLogic)
               .children("Share the link, then start when everyone's in."),
           ),
         h.div.attrs(stylex.attrs(styles.actions)).children(
+          Button(h, { onPress: HostControlsMessage.RequestedShare() })
+            .attrs(stylex.attrs(button.base, button.secondary))
+            .children('Copy link'),
           Button(h, {
             props: { disabled: starting, focusableWhenDisabled: true },
             onPress: HostControlsMessage.RequestedStart(),
@@ -43,7 +48,7 @@ export const HostControls = Html.component(HostControlsLogic)
       );
     },
   })
-  .pipe(Component.provide(HostControlsLayer));
+  .pipe(Component.provide([HostControlsLayer, ShareAuctionLayer]));
 
 const styles = stylex.create({
   intro: { display: 'grid', gap: space.xs },

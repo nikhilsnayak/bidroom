@@ -24,7 +24,13 @@ export const startAuctionErrorMessage = (error: StartAuctionFailure) => {
   }
 };
 
+export class ShareAuction extends Command.Service<ShareAuction>()('Auction/ShareAuction', {
+  args: { auctionId: AuctionId },
+  success: Schema.Void,
+}) {}
+
 export const HostControlsMessage = UiSchema.TaggedEnum({
+  RequestedShare: {},
   RequestedStart: {},
   SucceededStart: {},
   FailedStart: { error: StartAuctionFailure },
@@ -74,6 +80,8 @@ export const HostControlsLogic = Component.define({
 }).logic({
   init: () => ({ starting: Starting.Idle() }),
   update: {
+    RequestedShare: ($) =>
+      $.run(ShareAuction.make({ auctionId: $.props.auctionId }).pipe(Command.asNoop)),
     RequestedStart: ($) =>
       isStartLocked($.model.starting)
         ? $.model

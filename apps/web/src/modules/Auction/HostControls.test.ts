@@ -10,10 +10,12 @@ import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { HostControls } from './HostControls.ts';
 
 describe('HostControls', () => {
-  it.effect('lets the host start the auction', () =>
+  it.effect('lets the host copy the link and start the auction', () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(HostControls, { auctionId });
-      s.click(HtmlLocator.role('button', { name: 'Start auction' }))
+      s.expect(HtmlLocator.role('button', { name: 'Copy link' }))
+        .toExist()
+        .click(HtmlLocator.role('button', { name: 'Start auction' }))
         .expectExact(StartAuction)
         .expect(HtmlLocator.role('button', { name: 'Starting…' }))
         .toExist();
