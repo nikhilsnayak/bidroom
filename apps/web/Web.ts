@@ -1,5 +1,3 @@
-/// <reference types="node" />
-
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import Backend from '@sellmylot/backend/Backend';
 import * as Output from 'alchemy/Output';
@@ -10,6 +8,7 @@ export default class Web extends Cloudflare.Website.Vite<Web>()(
   Effect.gen(function* () {
     const backend = yield* Backend;
     return {
+      name: 'sellmylot-web',
       env: {
         VITE_BACKEND_URL: backend.url.pipe(
           Output.map((url) => {

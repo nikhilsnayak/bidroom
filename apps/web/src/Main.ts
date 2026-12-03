@@ -10,7 +10,10 @@ import { AppRoute } from './Routes.ts';
 
 import './Global.css';
 
-const backendUrl = import.meta.env.VITE_BACKEND_URL ?? 'http://localhost:1337';
+const backendUrl = import.meta.env.VITE_BACKEND_URL;
+if (!backendUrl) {
+  throw new Error('VITE_BACKEND_URL is not set. Run the app with pnpm dev.');
+}
 const PlatformLayer = Layer.mergeAll(
   SecureRandom.layerWebCrypto,
   AppRpcClient.layerHttp(backendUrl),

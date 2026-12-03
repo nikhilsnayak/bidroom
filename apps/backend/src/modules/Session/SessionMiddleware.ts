@@ -5,7 +5,7 @@ import { Duration, Effect, Layer, Option, Schema } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
 import { HttpEffect, HttpServerRequest, HttpServerResponse } from 'effect/http';
 
-export const webOrigins: ReadonlyArray<string> = ['http://localhost:5173'];
+import { WebOrigin } from '#lib/http/WebOrigin.ts';
 
 export const sessionCookieName = '__Host-session';
 
@@ -17,6 +17,7 @@ export const SessionMiddlewareLayer = Layer.effect(
   Effect.gen(function* () {
     const random = yield* SecureRandom.SecureRandom;
     const digest = yield* Digest.Digest;
+    const webOrigin = yield* WebOrigin;
 
     return SessionMiddleware.of(
       Effect.fnUntraced(function* (effect) {
@@ -24,9 +25,7 @@ export const SessionMiddlewareLayer = Layer.effect(
         if (Option.isNone(request)) {
           return yield* Effect.die(new Error('SessionMiddleware requires an HTTP request.'));
         }
-
-        const origin = request.value.headers.origin;
-        if (origin === undefined || !webOrigins.includes(origin)) {
+        if (request.value.headers.origin !== webOrigin) {
           return yield* new UnknownClient();
         }
 

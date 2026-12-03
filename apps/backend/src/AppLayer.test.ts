@@ -7,6 +7,7 @@ import { HttpEffect } from 'effect/http';
 import { SqlClient } from 'effect/sql';
 
 import { snakeCaseColumns } from '#lib/db/ColumnNames.ts';
+import { WebOrigin } from '#lib/http/WebOrigin.ts';
 import { AuctionLayer } from '#modules/Auction/Auction.ts';
 import { sessionCookieName } from '#modules/Session/SessionMiddleware.ts';
 
@@ -49,6 +50,7 @@ const AuctionSqlite = Layer.effect(
 const TestLayer = Layer.merge(HttpApp.layer, AuctionLayer).pipe(
   Layer.provide(TestRunner.layer),
   Layer.provide(AuctionSqlite),
+  Layer.provide(Layer.succeed(WebOrigin, webOrigin)),
 );
 
 describe('Sessions over HTTP', () => {

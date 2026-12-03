@@ -7,7 +7,7 @@
     "prepare": "vp config && effect-tsgo patch --typescript --oxlint --tsrs",
     "ready": "vp check --deny-warnings && vp run -r test && vp run -r build",
     "vendor:sync": "node scripts/sync-vendor.ts",
-    "dev": "alchemy dev --stage development",
+    "dev": "WEB_ORIGIN=http://localhost:5173 alchemy dev --stage development",
     "deploy": "alchemy deploy --stage production"
   },
   "devDependencies": {

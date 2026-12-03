@@ -32,5 +32,7 @@ Run `pnpm run ready` to check formatting and types, lint the code, run tests, an
 
 ```sh
 pnpm exec alchemy profile
-pnpm deploy
+WEB_ORIGIN=https://sellmylot-web.<account>.workers.dev pnpm deploy
 ```
+
+`WEB_ORIGIN` is the web app's origin, the only one the backend accepts requests from. The Workers are named `sellmylot-web` and `sellmylot-backend`, so the web app's URL is known before the first deploy; `<account>` is your `workers.dev` subdomain. Deploying without `WEB_ORIGIN` stops with a configuration error. Pass it on every deploy, and change it when the web app moves to a custom domain.
