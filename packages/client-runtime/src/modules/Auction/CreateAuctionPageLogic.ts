@@ -3,7 +3,6 @@ import {
   AuctionId,
   AuctionTerms,
   AuctionTitle,
-  AuctionView,
   Rupees,
 } from '@bidroom/contracts/modules/Auction/Schemas';
 import { Duration, Effect, Option, Schema } from 'effect';
@@ -18,7 +17,6 @@ import {
   requestErrorMessage,
   withRequestPolicy,
 } from '../../AppRpcClient.ts';
-import { GetAuction } from './Queries.ts';
 
 const TitleInput = Schema.Trim.pipe(Schema.decodeTo(AuctionTitle));
 const RupeesInput = Schema.FiniteFromString.pipe(Schema.decodeTo(Rupees));
@@ -70,27 +68,6 @@ export const createAuctionErrorMessage = (error: CreateAuctionFailure) =>
     ? "Couldn't create the auction. Try again."
     : requestErrorMessage(error);
 
-export class CreateAuction extends Command.Service<CreateAuction>()('Auction/CreateAuction', {
-  args: { title: AuctionTitle, terms: AuctionTerms },
-  success: AuctionView,
-  error: CreateAuctionFailure,
-  writes: (view) => [GetAuction.set({ auctionId: view.auctionId }, view)],
-}) {
-  static readonly layer = this.toLayer(
-    Effect.gen(function* () {
-      const client = yield* AppRpcClient;
-      const random = yield* SecureRandom.SecureRandom;
-      return Effect.fnUntraced(function* ({ title, terms }) {
-        const bytes = yield* random.randomBytes(16);
-        const auctionId = AuctionId.make(encodeBase64Url(bytes));
-        return yield* client['Auction.Create']({ auctionId, title, terms }).pipe(withRequestPolicy);
-      });
-    }),
-  );
-}
-
-export const CreateAuctionPageLayer = CreateAuction.layer;
-
 export const CreateAuctionPageMessage = UiSchema.TaggedEnum({
   UpdatedField: {
     field: Schema.Literals(['title', 'startingPrice', 'minimumRaise', 'minutes']),
@@ -105,6 +82,32 @@ export const CreateAuctionPageEvents = UiSchema.TaggedEnum({
   CreatedAuction: { auctionId: AuctionId },
 });
 
+export class CreateAuction extends Command.Service<CreateAuction>()('Auction/CreateAuction', {
+  args: { title: AuctionTitle, terms: AuctionTerms },
+  success: CreateAuctionPageMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* AppRpcClient;
+      const random = yield* SecureRandom.SecureRandom;
+      return Effect.fnUntraced(function* ({ title, terms }) {
+        const bytes = yield* random.randomBytes(16);
+        const auctionId = AuctionId.make(encodeBase64Url(bytes));
+        return yield* client['Auction.Create']({ auctionId, title, terms }).pipe(
+          withRequestPolicy,
+          Effect.match({
+            onSuccess: (view) =>
+              CreateAuctionPageMessage.SucceededCreateAuction({ auctionId: view.auctionId }),
+            onFailure: (error) => CreateAuctionPageMessage.FailedCreateAuction({ error }),
+          }),
+        );
+      });
+    }),
+  );
+}
+
+export const CreateAuctionPageLayer = CreateAuction.layer;
+
 const Submission = UiSchema.TaggedEnum({
   Idle: {},
   Saving: {},
@@ -115,14 +118,6 @@ type Submission = typeof Submission.Type;
 export const isSubmitting = (submission: Submission) => submission._tag === 'Saving';
 
 const CreateAuctionPageModel = Schema.Struct({ form: AuctionForm.State, submission: Submission });
-
-const createAuction = (auction: { readonly title: string; readonly terms: AuctionTerms }) =>
-  CreateAuction.make(auction).pipe(
-    Command.match({
-      onSuccess: ({ auctionId }) => CreateAuctionPageMessage.SucceededCreateAuction({ auctionId }),
-      onFailure: (error) => CreateAuctionPageMessage.FailedCreateAuction({ error }),
-    }),
-  );
 
 export const CreateAuctionPageLogic = Component.define({
   name: 'CreateAuctionPage',
@@ -153,7 +148,7 @@ export const CreateAuctionPageLogic = Component.define({
         onNone: () => $.evolve({ form: () => form }),
         onSome: (auction) =>
           $.evolve({ form: () => form, submission: () => Submission.Saving() }).run(
-            createAuction(auction),
+            CreateAuction.make(auction),
           ),
       });
     },

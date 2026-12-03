@@ -1,0 +1,23 @@
+import { auctionId } from '@bidroom/client-runtime/modules/Auction/Fixtures';
+import {
+  HostControlsMessage,
+  StartAuction,
+} from '@bidroom/client-runtime/modules/Auction/HostControlsLogic';
+import { describe, it } from '@effect/vitest';
+import { Effect } from 'effect';
+import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
+
+import { HostControls } from './HostControls.ts';
+
+describe('HostControls', () => {
+  it.effect('lets the host start the auction', () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(HostControls, { auctionId });
+      s.click(HtmlLocator.role('button', { name: 'Start auction' }))
+        .expectExact(StartAuction)
+        .expect(HtmlLocator.role('button', { name: 'Starting…' }))
+        .toExist();
+      s.resolve(StartAuction, HostControlsMessage.SucceededStart());
+    }),
+  );
+});

@@ -1,0 +1,72 @@
+import { formatRupees } from '@bidroom/client-runtime/modules/Auction/Format';
+import { AcceptedBid, AuctionView } from '@bidroom/contracts/modules/Auction/Schemas';
+import * as stylex from '@stylexjs/stylex';
+import { Schema } from 'effect';
+import { Html } from 'effect/ui/html';
+
+import { animations } from '#theme/motion.ts';
+import { surface } from '#theme/surfaces.ts';
+import { colors, space } from '#theme/tokens.stylex.ts';
+
+import { Person } from './Person.ts';
+
+export const BidList = Html.component({
+  name: 'BidList',
+  props: Schema.Struct({
+    view: AuctionView,
+    bids: Schema.Array(AcceptedBid),
+    empty: Schema.String,
+  }),
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => {
+    const { view, bids, empty } = h.props;
+    return h.section.attrs(stylex.attrs(surface.card, bids.length > 0 && surface.shrink)).children(
+      h.div
+        .attrs(stylex.attrs(surface.cardHeader))
+        .children(
+          h.h2
+            .attrs(stylex.attrs(surface.cardTitle))
+            .children(
+              'Bids',
+              h.span.attrs(stylex.attrs(surface.badge)).children(String(bids.length)),
+            ),
+        ),
+      bids.length === 0
+        ? h.p.attrs(stylex.attrs(surface.muted)).children(empty)
+        : h.ol
+            .attr('aria-label', 'Bids')
+            .attrs(stylex.attrs(surface.list, styles.scroll))
+            .children(
+              ...bids.map((bid, index) =>
+                h.li
+                  .key(bid.id)
+                  .attrs(stylex.attrs(surface.row, animations.enter))
+                  .children(
+                    Person(h, { key: bid.id, props: { view, bidderId: bid.bidderId } }),
+                    h.span
+                      .attrs(stylex.attrs(styles.amount, index === 0 && styles.top))
+                      .children(formatRupees(bid.amount)),
+                  ),
+              ),
+            ),
+    );
+  },
+});
+
+const styles = stylex.create({
+  scroll: {
+    flex: '0 1 auto',
+    minHeight: 0,
+    overflowY: 'auto',
+    overscrollBehavior: 'contain',
+    scrollbarGutter: 'stable',
+    scrollbarWidth: 'thin',
+    paddingInlineEnd: space.sm,
+  },
+  amount: { color: colors.muted },
+  top: { color: colors.ink, fontWeight: 600 },
+});

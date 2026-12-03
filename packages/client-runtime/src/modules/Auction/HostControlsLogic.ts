@@ -1,0 +1,86 @@
+import { StartAuctionError } from '@bidroom/contracts/modules/Auction/Errors';
+import { AuctionId } from '@bidroom/contracts/modules/Auction/Schemas';
+import { Effect, Schema } from 'effect';
+import { Command, Component, UiSchema, UiStruct } from 'effect/ui';
+
+import {
+  AppRpcClient,
+  RequestError,
+  requestErrorMessage,
+  withRequestPolicy,
+} from '../../AppRpcClient.ts';
+
+export const StartAuctionFailure = Schema.Union([StartAuctionError, RequestError]);
+export type StartAuctionFailure = typeof StartAuctionFailure.Type;
+
+export const startAuctionErrorMessage = (error: StartAuctionFailure) => {
+  switch (error._tag) {
+    case 'AuctionNotFound':
+      return 'This auction no longer exists.';
+    case 'OnlyHostCanStart':
+      return 'Only the host can start the auction.';
+    default:
+      return requestErrorMessage(error);
+  }
+};
+
+export const HostControlsMessage = UiSchema.TaggedEnum({
+  RequestedStart: {},
+  SucceededStart: {},
+  FailedStart: { error: StartAuctionFailure },
+});
+export type HostControlsMessage = typeof HostControlsMessage.Type;
+
+export class StartAuction extends Command.Service<StartAuction>()('Auction/StartAuction', {
+  args: { auctionId: AuctionId },
+  success: HostControlsMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* AppRpcClient;
+      return ({ auctionId }) =>
+        client['Auction.Start']({ auctionId }).pipe(
+          withRequestPolicy,
+          Effect.match({
+            onSuccess: () => HostControlsMessage.SucceededStart(),
+            onFailure: (error) => HostControlsMessage.FailedStart({ error }),
+          }),
+        );
+    }),
+  );
+}
+
+export const HostControlsLayer = StartAuction.layer;
+
+const Starting = UiSchema.TaggedEnum({
+  Idle: {},
+  Saving: {},
+  Started: {},
+  Failed: { error: StartAuctionFailure },
+});
+
+export const isStartLocked = (starting: typeof Starting.Type) =>
+  starting._tag === 'Saving' || starting._tag === 'Started';
+
+export const HostControlsLogic = Component.define({
+  name: 'HostControls',
+  props: Schema.Struct({ auctionId: AuctionId }),
+  model: Schema.Struct({ starting: Starting }),
+  message: HostControlsMessage,
+  restore: (model) =>
+    UiStruct.evolve(model, {
+      starting: (starting) => (isStartLocked(starting) ? Starting.Idle() : starting),
+    }),
+}).logic({
+  init: () => ({ starting: Starting.Idle() }),
+  update: {
+    RequestedStart: ($) =>
+      isStartLocked($.model.starting)
+        ? $.model
+        : $.evolve({ starting: () => Starting.Saving() }).run(
+            StartAuction.make({ auctionId: $.props.auctionId }),
+          ),
+    SucceededStart: ($) => $.evolve({ starting: () => Starting.Started() }),
+    FailedStart: ($, { error }) => $.evolve({ starting: () => Starting.Failed({ error }) }),
+  },
+});

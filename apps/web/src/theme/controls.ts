@@ -54,6 +54,7 @@ export const button = stylex.create({
 });
 
 export const field = stylex.create({
+  root: { display: 'grid', gap: space.xxs, alignContent: 'start' },
   label: {
     fontSize: text.small,
     fontWeight: 500,

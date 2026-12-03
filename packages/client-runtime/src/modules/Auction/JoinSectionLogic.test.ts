@@ -1,0 +1,58 @@
+import { AuctionNotFound, BidderNameTaken } from '@bidroom/contracts/modules/Auction/Errors';
+import { assert, describe, it } from '@effect/vitest';
+import { Effect } from 'effect';
+import { Story } from 'effect/ui/testing';
+
+import { auctionId } from './Fixtures.ts';
+import { JoinAuction, JoinForm, JoinSectionLogic, JoinSectionMessage } from './JoinSectionLogic.ts';
+
+const join = Story.make(JoinSectionLogic, { auctionId });
+
+describe('JoinSectionLogic', () => {
+  it.effect('refuses a blank name', () =>
+    Effect.gen(function* () {
+      const s = yield* join;
+      s.send(JoinSectionMessage.UpdatedName({ value: '  ' }))
+        .send(JoinSectionMessage.SubmittedJoin())
+        .expectNone();
+      assert.strictEqual(JoinForm.validate(s.model.form).fields.name._tag, 'Invalid');
+    }),
+  );
+
+  it.effect('joins under the trimmed name', () =>
+    Effect.gen(function* () {
+      const s = yield* join;
+      s.send(JoinSectionMessage.UpdatedName({ value: ' Asha ' }))
+        .send(JoinSectionMessage.SubmittedJoin())
+        .expectExact(JoinAuction);
+      assert.deepStrictEqual(s.pending[0]?.command.args, { auctionId, name: 'Asha' });
+      s.resolve(JoinAuction, JoinSectionMessage.SucceededJoin());
+      assert.strictEqual(s.model.joining._tag, 'Joined');
+    }),
+  );
+
+  it.effect('shows a taken name on the name field', () =>
+    Effect.gen(function* () {
+      const s = yield* join;
+      s.send(JoinSectionMessage.UpdatedName({ value: 'Asha' }))
+        .send(JoinSectionMessage.SubmittedJoin())
+        .resolve(JoinAuction, JoinSectionMessage.FailedJoin({ error: new BidderNameTaken() }));
+
+      const { name } = JoinForm.validate(s.model.form).fields;
+      assert.strictEqual(s.model.joining._tag, 'Idle');
+      assert.deepStrictEqual(name._tag === 'Invalid' ? name.errors : [], [
+        'Someone in this auction already has that name',
+      ]);
+    }),
+  );
+
+  it.effect('keeps other failures for the section to show', () =>
+    Effect.gen(function* () {
+      const s = yield* join;
+      s.send(JoinSectionMessage.UpdatedName({ value: 'Asha' }))
+        .send(JoinSectionMessage.SubmittedJoin())
+        .resolve(JoinAuction, JoinSectionMessage.FailedJoin({ error: new AuctionNotFound() }));
+      assert.strictEqual(s.model.joining._tag, 'Failed');
+    }),
+  );
+});

@@ -1,5 +1,11 @@
-import { asha, auctionId, waitingAuction } from '@bidroom/client-runtime/modules/Auction/Fixtures';
-import { AuctionRole, AuctionView, Rupees } from '@bidroom/contracts/modules/Auction/Schemas';
+import {
+  auctionId,
+  bid,
+  openAuction,
+  ravi,
+  waitingAuction,
+} from '@bidroom/client-runtime/modules/Auction/Fixtures';
+import { AuctionPhase, AuctionRole } from '@bidroom/contracts/modules/Auction/Schemas';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
@@ -7,48 +13,26 @@ import { Locator } from 'effect/ui/testing';
 
 import { AuctionPage } from './AuctionPage.ts';
 
-const lamp = (role: AuctionRole): AuctionView => {
-  const view = waitingAuction(role);
-  return { ...view, terms: { ...view.terms, startingPrice: Rupees.make(150000) } };
-};
-
-const open = (role: AuctionRole) =>
-  Effect.map(HtmlScene.make(AuctionPage, { auctionId }), (s) => s.loaded('auction', lamp(role)));
+const host = AuctionRole.cases.Host.make({});
 
 describe('AuctionPage', () => {
-  it.effect('shows the terms in rupees and the bidders', () =>
+  it.effect('heads every phase with the item and where the auction is', () =>
     Effect.gen(function* () {
-      const s = yield* open(AuctionRole.cases.Host.make({}));
-      s.expect(HtmlLocator.role('heading', { name: 'Vintage lamp' }))
+      const s = yield* HtmlScene.make(AuctionPage, { auctionId });
+      s.loaded('auction', waitingAuction(host))
+        .expect(HtmlLocator.role('heading', { name: 'Vintage lamp' }))
         .toExist()
-        .expect(Locator.text('₹1,50,000'))
+        .expect(Locator.text('Waiting to start'))
         .toExist()
-        .expect(Locator.text('5 min'))
+        .loaded('auction', openAuction(host))
+        .expect(Locator.text('Live'))
         .toExist()
-        .expect(HtmlLocator.role('listitem'))
-        .toHaveText('Asha')
-        .expect(HtmlLocator.role('button', { name: 'Join auction' }))
-        .toBeAbsent();
-    }),
-  );
-
-  it.effect('asks a guest for their name', () =>
-    Effect.gen(function* () {
-      const s = yield* open(AuctionRole.cases.Guest.make({}));
-      s.expect(HtmlLocator.label('Your name'))
-        .toExist()
-        .expect(HtmlLocator.role('button', { name: 'Join auction' }))
+        .loaded('auction', {
+          ...waitingAuction(host),
+          phase: AuctionPhase.cases.Closed.make({ bids: [bid(ravi, 500)] }),
+        })
+        .expect(Locator.text('Auction ended'))
         .toExist();
-    }),
-  );
-
-  it.effect('marks the bidder in the list', () =>
-    Effect.gen(function* () {
-      const s = yield* open(AuctionRole.cases.Bidder.make({ bidderId: asha }));
-      s.expect(HtmlLocator.role('listitem'))
-        .toHaveText('Asha (you)')
-        .expect(HtmlLocator.role('button', { name: 'Join auction' }))
-        .toBeAbsent();
     }),
   );
 });

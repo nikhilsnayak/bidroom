@@ -9,9 +9,8 @@ import {
 import * as stylex from '@stylexjs/stylex';
 import { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';
-import { Button, Form } from 'effect/ui/kit';
+import { Button, Field, fieldValidationProps, Form, Input } from 'effect/ui/kit';
 
-import { TextField } from '#components/TextField.ts';
 import { button, field } from '#theme/controls.ts';
 import { surface } from '#theme/surfaces.ts';
 import { layout, space } from '#theme/tokens.stylex.ts';
@@ -37,43 +36,72 @@ export const CreateAuctionPage = Html.component(CreateAuctionPageLogic)
               .root(h.form)
               .attrs(stylex.attrs(surface.card, styles.form))
               .children(
-                h.div.attrs(stylex.attrs(styles.wide)).children(
-                  TextField(h, {
-                    key: 'title',
-                    label: 'Item',
-                    state: fields.title,
-                    readonly: saving,
-                    placeholder: 'What are you auctioning?',
-                    onUpdate: (value) =>
-                      CreateAuctionPageMessage.UpdatedField({ field: 'title', value }),
-                  }),
-                ),
-                TextField(h, {
-                  key: 'startingPrice',
-                  label: 'Starting price (₹)',
-                  state: fields.startingPrice,
-                  readonly: saving,
-                  inputMode: 'numeric',
-                  onUpdate: (value) =>
-                    CreateAuctionPageMessage.UpdatedField({ field: 'startingPrice', value }),
-                }),
-                TextField(h, {
-                  key: 'minimumRaise',
-                  label: 'Minimum raise (₹)',
-                  state: fields.minimumRaise,
-                  readonly: saving,
-                  inputMode: 'numeric',
-                  onUpdate: (value) =>
-                    CreateAuctionPageMessage.UpdatedField({ field: 'minimumRaise', value }),
-                }),
-                TextField(h, {
-                  key: 'minutes',
-                  label: 'Bidding time (minutes)',
-                  state: fields.minutes,
-                  readonly: saving,
-                  inputMode: 'numeric',
-                  onUpdate: (value) =>
-                    CreateAuctionPageMessage.UpdatedField({ field: 'minutes', value }),
+                ...(
+                  [
+                    {
+                      name: 'title',
+                      label: 'Item',
+                      placeholder: 'What are you auctioning?',
+                      inputMode: undefined,
+                      wide: true,
+                    },
+                    {
+                      name: 'startingPrice',
+                      label: 'Starting price (₹)',
+                      placeholder: undefined,
+                      inputMode: 'numeric',
+                      wide: false,
+                    },
+                    {
+                      name: 'minimumRaise',
+                      label: 'Minimum raise (₹)',
+                      placeholder: undefined,
+                      inputMode: 'numeric',
+                      wide: false,
+                    },
+                    {
+                      name: 'minutes',
+                      label: 'Bidding time (minutes)',
+                      placeholder: undefined,
+                      inputMode: 'numeric',
+                      wide: false,
+                    },
+                  ] as const
+                ).map(({ name, label, placeholder, inputMode, wide }) => {
+                  const state = fields[name];
+                  return Field(h, {
+                    key: name,
+                    props: fieldValidationProps(state),
+                    view: (control) =>
+                      control
+                        .root(h.div)
+                        .attrs(stylex.attrs(field.root, wide && styles.wide))
+                        .children(
+                          control.label(h.label).attrs(stylex.attrs(field.label)).children(label),
+                          Input(h, {
+                            element: control
+                              .control(h.input)
+                              .attr('autocomplete', 'off')
+                              .attr('inputmode', inputMode)
+                              .attr('placeholder', placeholder)
+                              .attr('readonly', saving ? '' : undefined)
+                              .attrs(
+                                stylex.attrs(
+                                  field.control,
+                                  state._tag === 'Invalid' && field.invalid,
+                                ),
+                              ),
+                            props: { value: state.value },
+                            onUpdate: ({ value }) =>
+                              CreateAuctionPageMessage.UpdatedField({ field: name, value }),
+                          }),
+                          state._tag === 'Invalid' &&
+                            control
+                              .error(h.p)
+                              ?.attrs(stylex.attrs(field.error))
+                              .children(state.errors[0]),
+                        ),
+                  });
                 }),
                 h.div.attrs(stylex.attrs(styles.wide)).children(
                   Button(h, {

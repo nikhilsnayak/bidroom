@@ -4,13 +4,12 @@ A host creates an auction, shares its link, and starts the auction when ready. G
 
 ## Auction lifecycle
 
-| State             | What participants can do and see                                                                                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Waiting           | The host sets the item title, starting price, minimum raise, and duration. Guests can join and appear in the bidder list. The host can edit the title and terms, cancel, or press Start.                      |
-| Open              | Start fixes the deadline and locks the title and terms. Retrying Start preserves the original deadline. Guests can join, and bidders can bid until the cutoff. The auction continues if the host disconnects. |
-| Confirming result | At the deadline, bidding closes. Participants see “Bidding closed · Confirming result” while the auction checks all bids recorded on time.                                                                    |
-| Closed            | The auction publishes one final result. The highest accepted bid wins. An empty history gives “Closed with no bids.”                                                                                          |
-| Cancelled         | The host cancelled before starting.                                                                                                                                                                           |
+| Phase     | What participants can do and see                                                                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Waiting   | The host sets the item title, starting price, minimum raise, and duration. Guests can join and appear in the bidder list. The host can edit the title and terms, cancel, or press Start.                      |
+| Open      | Start fixes the deadline and locks the title and terms. Retrying Start preserves the original deadline. Guests can join, and bidders can bid until the cutoff. The auction continues if the host disconnects. |
+| Closed    | At the deadline, bidding closes and the auction publishes one final result. The highest accepted bid wins. An empty history gives “Closed with no bids.”                                                      |
+| Cancelled | The host cancelled before starting.                                                                                                                                                                           |
 
 ## Glossary and rules
 
@@ -26,23 +25,25 @@ A host creates an auction, shares its link, and starts the auction when ready. G
 
 **Bid request.** One deliberate submission authorizes one exact amount and gets one bid ID. A retry with that ID returns its recorded decision, even after closing or after a higher bid. Reusing the ID with a changed amount fails. Raising the amount requires a fresh action. A new bid from the current leader is rejected. Accepted bids are final.
 
-**Recorded bid and accepted bid.** Recording establishes receipt and order. A bid qualifies for consideration only if the auction durably records it strictly before the deadline. The auction checks bids in recorded order, including when timestamps tie. If two bidders bid the same eligible amount, the first can be accepted and the second then falls below the new minimum. Validation can finish after the deadline. Late bids never extend it.
+**Recorded bid and accepted bid.** The auction decides one bid at a time, in arrival order, and records each decision durably with its bid ID. A bid qualifies only if it arrives strictly before the deadline. If two bidders bid the same amount, the first is accepted and the second then falls below the new minimum.
 
-**Auction view.** Show committed price and leader changes live. Clients use the shared deadline for their countdown and refresh from authoritative auction state on reconnect. Show accepted bids newest first with bidder name and amount to everyone with the link. Rejected attempts are visible only to the bidder.
+**Auction view.** Show committed price and leader changes live. Clients count down to the shared deadline on their own clock and reload the full auction view on reconnect. Show accepted bids newest first with bidder name and amount to everyone with the link. Rejected attempts are visible only to the bidder.
 
-## Contract for a waiting auction
+## Auction contract
 
 Clients call Effect RPC at `/rpc` on the backend Worker in `apps/backend`. The Worker resolves the caller from the private session and calls an `Auction` entity. Each auction ID addresses one entity backed by its own Durable Object SQLite.
 
 Browsers carry the session in a `__Host-` prefixed, HttpOnly, Secure, `SameSite=Lax` cookie, accepted only from allowed web origins. The web app and backend are separate Workers, so hosted stages must put them on the same site. Native clients send the session as a bearer token in the `Authorization` header and keep it in secure storage, never in cookies. Both resolve to the same kind of session.
 
-| RPC      | Browser input                 | Entity input                  | Domain errors                                          |
-| -------- | ----------------------------- | ----------------------------- | ------------------------------------------------------ |
-| `Create` | `auctionId`, `title`, `terms` | `sessionId`, `title`, `terms` | `AuctionIdTaken`                                       |
-| `Get`    | `auctionId`                   | `sessionId`                   | `AuctionNotFound`                                      |
-| `Join`   | `auctionId`, `name`           | `sessionId`, `name`           | `AuctionNotFound`, `HostCannotJoin`, `BidderNameTaken` |
+| RPC      | Browser input                  | Entity input                   | Domain errors                                                                                   |
+| -------- | ------------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `Create` | `auctionId`, `title`, `terms`  | `sessionId`, `title`, `terms`  | `AuctionIdTaken`                                                                                |
+| `Watch`  | `auctionId`                    | `sessionId`                    | `AuctionNotFound`                                                                               |
+| `Join`   | `auctionId`, `name`            | `sessionId`, `name`            | `AuctionNotFound`, `HostCannotJoin`, `BidderNameTaken`                                          |
+| `Start`  | `auctionId`                    | `sessionId`                    | `AuctionNotFound`, `OnlyHostCanStart`                                                           |
+| `Bid`    | `auctionId`, `bidId`, `amount` | `sessionId`, `bidId`, `amount` | `AuctionNotFound`, `NotABidder`, `BiddingNotOpen`, `BidIdReused`, `BidTooLow`, `AlreadyLeading` |
 
-All three RPCs return `AuctionView` with `auctionId`, `status: 'Waiting'`, `title`, `terms`, and `bidders`. The `terms` are the bidding rules: `startingPrice`, `minimumRaise`, and `duration`. The caller’s `role` is `Host`, `Guest`, or `Bidder`. The `Bidder` variant includes `bidderId`, which points to its entry in `bidders`.
+Every RPC returns an `AuctionView`; `Watch` streams one now and another after every change. A view has `auctionId`, `title`, `terms`, `bidders`, `role`, and `phase`. The `terms` are the bidding rules: `startingPrice`, `minimumRaise`, and `duration`. The caller’s `role` is `Host`, `Guest`, or `Bidder`. The `Bidder` variant includes `bidderId`, which points to its entry in `bidders`. The `phase` is `Waiting`, `Open` with its `deadline` and accepted `bids`, or `Closed` with its `bids`; bids are newest first.
 
 Session middleware runs on every RPC. It keeps a valid session or issues a new one, and renews the cookie on each response, so no RPC ever runs without a session and the client never manages one.
 
@@ -53,17 +54,19 @@ interface Bidder {
 }
 ```
 
-- **Create.** The client picks a random 128-bit auction ID per deliberate creation and reuses it when retrying transient failures, so the auction ID is the idempotency key. All three RPCs are safe to retry, so the client retries every transient failure. The entity initializes the auction once. A repeat from the same session with the same title and terms succeeds; anything else returns `AuctionIdTaken`. A brand-new browser whose very first request loses its response retries under a new session, gets `AuctionIdTaken` and leaves an orphan auction; this is accepted. The title must be trimmed and non-empty; the client trims it. `startingPrice` and `minimumRaise` are positive whole-rupee amounts, both required; the create form fills in a ₹10 raise. `duration` is an Effect `Duration` in positive whole seconds, encoded as an ISO 8601 string such as `PT1M`.
-- **Read.** Anyone with the invite link can read the title, terms, and bidder list. The entity resolves the caller’s role from their session. Session IDs stay private.
+- **Create.** The client picks a random 128-bit auction ID per deliberate creation and reuses it when retrying transient failures, so the auction ID is the idempotency key. Every RPC is safe to retry, so the client retries every transient failure. The entity initializes the auction once. A repeat from the same session with the same title and terms succeeds; anything else returns `AuctionIdTaken`. A brand-new browser whose very first request loses its response retries under a new session, gets `AuctionIdTaken` and leaves an orphan auction; this is accepted. The title must be trimmed and non-empty; the client trims it. `startingPrice` and `minimumRaise` are positive whole-rupee amounts, both required; the create form fills in a ₹10 raise. `duration` is an Effect `Duration` in positive whole seconds, encoded as an ISO 8601 string such as `PT1M`.
+- **Watch.** Anyone with the invite link can watch the auction. The entity resolves the caller’s role from their session and pushes a fresh view on every join, start, bid, and close. Session IDs stay private. The client resubscribes after transient failures.
+- **Start.** Only the host can start. Start fixes the deadline at now plus `duration`; repeating it returns the auction unchanged.
 - **Join.** The entity assigns the bidder ID on the first successful join. For a new bidder, the name must be trimmed and unique in the auction, ignoring case; the client trims it. Check for existing membership before checking name availability. A repeat join returns the same bidder ID and current name, even if the newly submitted name is taken.
+- **Bid.** The bidder chooses the amount: the next minimum, or a jump of four or nine raises above it. The client sends it with a fresh random bid ID per press and ignores presses until the auction view moves past the bid it was answering. The entity records every decision under that ID, so a retry returns the same outcome.
 
 ## First milestone
 
 Run locally with `pnpm dev` and a text-only item. Keep the host session separate from the two bidder sessions.
 
 1. The host creates an auction at ₹100 with a ₹10 minimum raise. Two guests follow the link, see the waiting auction, and join as bidders.
-2. The host presses Start. Both bidders see the same deadline and submit ₹100.
+2. The host presses Start. Both bidders see the same deadline and bid ₹100.
 3. The auction accepts the first recorded bid and privately rejects the other. Both browsers show the same leader and a ₹110 minimum. The public history contains one bid.
-4. The host disconnects. At expiry, the auction finishes outstanding on-time decisions and declares the winner. Reopening the link shows the same result.
+4. The host disconnects. At the deadline the auction declares the winner. Reopening the link shows the same result.
 
 Durability is expected throughout. Exercise retry and reconnect behavior through user actions. An optional item photo using R2 is a later learning exercise.

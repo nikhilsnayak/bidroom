@@ -57,6 +57,12 @@ export const surface = stylex.create({
     overflowWrap: 'anywhere',
   },
   muted: { fontSize: text.small, color: colors.muted },
+  figure: {
+    fontSize: text.figure,
+    fontWeight: 650,
+    lineHeight: 1.1,
+    letterSpacing: '-0.035em',
+  },
   visuallyHidden: {
     position: 'absolute',
     width: '1px',

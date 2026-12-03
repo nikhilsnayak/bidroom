@@ -7,7 +7,7 @@ import { AuctionId, AuctionView } from '@bidroom/contracts/modules/Auction/Schem
 import { CurrentSession, SessionMiddleware } from '@bidroom/contracts/modules/Session/Middleware';
 import { SessionId } from '@bidroom/contracts/modules/Session/Schemas';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Fiber, Layer } from 'effect';
+import { Effect, Fiber, Layer, Stream } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { RpcTest } from 'effect/rpc';
 import { TestClock } from 'effect/testing';
@@ -59,9 +59,10 @@ describe('CreateAuctionPageLogic', () => {
         title: 'Vintage lamp',
         terms: waitingAuction().terms,
       });
-      s.resolve(CreateAuction, waitingAuction()).emitted(
-        CreateAuctionPageEvents.CreatedAuction({ auctionId }),
-      );
+      s.resolve(
+        CreateAuction,
+        CreateAuctionPageMessage.SucceededCreateAuction({ auctionId }),
+      ).emitted(CreateAuctionPageEvents.CreatedAuction({ auctionId }));
     }),
   );
 
@@ -73,25 +74,29 @@ describe('CreateAuctionPageLogic', () => {
         .keepPending(CreateAuction)
         .send(CreateAuctionPageMessage.SubmittedForm());
       assert.strictEqual(s.pending.length, 1);
-      s.resolve(CreateAuction, waitingAuction()).emitted(
-        CreateAuctionPageEvents.CreatedAuction({ auctionId }),
-      );
+      s.resolve(
+        CreateAuction,
+        CreateAuctionPageMessage.SucceededCreateAuction({ auctionId }),
+      ).emitted(CreateAuctionPageEvents.CreatedAuction({ auctionId }));
     }),
   );
 
   it.effect('keeps the form when the server fails and lets the user try again', () =>
     Effect.gen(function* () {
       const s = yield* filledIn;
-      s.send(CreateAuctionPageMessage.SubmittedForm()).fail(
+      s.send(CreateAuctionPageMessage.SubmittedForm()).resolve(
         CreateAuction,
-        new InternalServerError({ errorId }),
+        CreateAuctionPageMessage.FailedCreateAuction({
+          error: new InternalServerError({ errorId }),
+        }),
       );
       assert.strictEqual(s.model.form.values.title, '  Vintage lamp ');
       assert.strictEqual(s.model.submission._tag, 'Failed');
       s.send(CreateAuctionPageMessage.SubmittedForm()).expectExact(CreateAuction);
-      s.resolve(CreateAuction, waitingAuction()).emitted(
-        CreateAuctionPageEvents.CreatedAuction({ auctionId }),
-      );
+      s.resolve(
+        CreateAuction,
+        CreateAuctionPageMessage.SucceededCreateAuction({ auctionId }),
+      ).emitted(CreateAuctionPageEvents.CreatedAuction({ auctionId }));
     }),
   );
 });
@@ -104,8 +109,10 @@ const serverLayer = (
   Layer.mergeAll(
     AuctionRpcs.toLayer({
       'Auction.Create': ({ auctionId }) => create(auctionId),
-      'Auction.Get': () => Effect.die('unused'),
+      'Auction.Watch': () => Stream.die('unused'),
       'Auction.Join': () => Effect.die('unused'),
+      'Auction.Start': () => Effect.die('unused'),
+      'Auction.Bid': () => Effect.die('unused'),
     }),
     Layer.succeed(
       SessionMiddleware,
@@ -155,7 +162,9 @@ describe('CreateAuction', () => {
         ),
       );
       yield* TestClock.adjust('1 second');
-      const { auctionId } = yield* Fiber.join(fiber);
+      const message = yield* Fiber.join(fiber);
+      assert(message._tag === 'SucceededCreateAuction');
+      const { auctionId } = message;
 
       assert.strictEqual(attempts.length, 2);
       assert.strictEqual(attempts[0], auctionId);
@@ -166,14 +175,15 @@ describe('CreateAuction', () => {
   it.effect('does not retry a taken auction ID', () =>
     Effect.gen(function* () {
       let attempts = 0;
-      const error = yield* createAuction(() =>
+      const message = yield* createAuction(() =>
         Effect.suspend(() => {
           attempts += 1;
           return Effect.fail(new AuctionIdTaken());
         }),
-      ).pipe(Effect.flip);
+      );
 
-      assert.instanceOf(error, AuctionIdTaken);
+      assert(message._tag === 'FailedCreateAuction');
+      assert.instanceOf(message.error, AuctionIdTaken);
       assert.strictEqual(attempts, 1);
     }),
   );

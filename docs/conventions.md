@@ -68,6 +68,7 @@ packages/client-runtime/src/
   lib/                         helpers that know no domain (Base64Url)
   modules/<Domain>/
     Queries.ts                 Query services, shared by every component that reads or writes them
+    Format.ts                  how the domain's values read on screen
     <Component>Logic.ts        one component's logic and Commands
     Fixtures.ts
 
@@ -78,10 +79,9 @@ apps/web/
     App.ts                     entry point: the root component, routes to pages, root-owned state
     Routes.ts                  AppRoute
     theme/                     design tokens and shared styles
-    components/                components that know no domain (TextField)
+    components/                components that know no domain
     modules/<Domain>/
-      <Component>.ts           the view for <Component>Logic; provides its layers
-      <Part>.ts                view functions for this module's components
+      <Component>.ts           a component: the view for <Component>Logic, or a stateless one
 ```
 
 Create a file only when the module has that job. For example, `Session` has no `Rpcs.ts` and
@@ -108,13 +108,15 @@ and provide only platform layers.**
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | contracts      | Defines no layers.                                                                                                                                    | none                                                                                                                                   |
 | client-runtime | Defines them: each `<Component>Logic.ts` exports `<Component>Layer`, which merges the layers of its Commands and Queries. It provides nothing itself. | none                                                                                                                                   |
-| web            | Each page, with `Component.provide`: its `<Component>Layer`, and the web implementation of any host Command it runs.                                  | `Main.ts`: router, HTTP client, RPC client, secure random. `App.ts`: stateful app-wide services.                                       |
+| web            | Each component with Commands or Queries, with `Component.provide`: its `<Component>Layer`, and the web implementation of any host Command it runs.    | `Main.ts`: router, HTTP client, RPC client, secure random. `App.ts`: stateful app-wide services.                                       |
 | backend        | `Handlers.ts`, `<Entity>.ts` and middleware files close over any domain service they use with `Layer.provide`.                                        | `AppLayer.ts`: RPC server and protocol, serialization, CORS, secure random, health route. `Backend.ts`: cluster, entities, SQL client. |
 
 - A component exports one name: the provided component. There is no bare twin such as
   `AuctionPageNoDeps`.
 - Tests use the provided component. A Story or Scene answers Commands and Queries itself, so it
   never builds the component's layers.
+- A Scene shows a child component as a leaf: its own view doesn't run. Each component has its own
+  test, and a parent's test checks only the markup it draws itself and the slot content it passes.
 - Stateful app-wide services, such as a toaster, are provided by `App.ts`, the root component that
   owns their lifetime.
 - On the web, this is what makes code splitting possible. A page loaded with `Component.lazy`
@@ -125,13 +127,26 @@ and provide only platform layers.**
 
 ## Components and Commands
 
+- Every piece of markup is a component or sits inline in its component's view. There are no view
+  functions that take `h` and return markup. Pure helpers that compute values are fine.
+- A component owns the state and Commands it uses: `JoinSection` owns the name form and
+  `JoinAuction`, and `AuctionPage` only picks which phase to show.
+- A component with state or Commands has a `<Component>Logic.ts` in client-runtime. A stateless
+  component is defined in web with `Html.component`, an empty `model` and a `Schema.Never` message,
+  and reads `h.props`.
+- A page is the layout for its module: it draws the frame shared by every state and renders the
+  component for the current state inside it, as a Next.js `layout` wraps its `children`.
+- A parent that narrows a union, such as the auction's phase, passes the narrowed part to its
+  children as a prop. Children never narrow it again from the whole value.
+- Pure helpers shared by several components of a module live in a client-runtime file named after
+  their subject (`Participants.ts`, `Format.ts`).
 - `<Component>Logic.ts` holds the component's Model, Message and Events schemas, its Commands, the
   pure helpers its view needs, `.logic()` and `<Component>Layer`.
 - A Command lives in the logic file of the component that runs it and returns that component's
   messages. If two components need the same write, each keeps its own Command over the same RPC.
 - A host Command is declared in client-runtime but needs the host to run, such as one that writes to
   the clipboard. It is declared in the logic file of the component that runs it and implemented in a
-  web file of the same module, and the page provides that implementation.
+  web file of the same module, and that component provides the implementation.
 - Queries live in `Queries.ts`. A Query's cache is shared by every component that reads or writes
   it, so no single component owns it.
 

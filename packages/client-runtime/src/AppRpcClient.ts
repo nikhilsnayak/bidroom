@@ -42,7 +42,7 @@ export const catchResponseDefects = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     ),
   );
 
-const isTransient = (error: unknown) =>
+export const isTransient = (error: unknown) =>
   Predicate.isTagged(error, 'RpcClientError') || Predicate.isTagged(error, 'InternalServerError');
 
 export const withRequestPolicy = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
