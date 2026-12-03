@@ -1,6 +1,11 @@
 import { formatClock, formatRupees } from '@bidroom/client-runtime/modules/Auction/Format';
-import { LiveLogic, timeLeft } from '@bidroom/client-runtime/modules/Auction/LiveLogic';
+import {
+  extendedClock,
+  LiveLogic,
+  timeLeft,
+} from '@bidroom/client-runtime/modules/Auction/LiveLogic';
 import { isMe, nameOf, standingOf } from '@bidroom/client-runtime/modules/Auction/Participants';
+import { softClose } from '@bidroom/contracts/modules/Auction/Schemas';
 import * as stylex from '@stylexjs/stylex';
 import { Duration, Option } from 'effect';
 import { Html } from 'effect/ui/html';
@@ -19,6 +24,9 @@ export const Live = Html.component(LiveLogic).make({
     const top = phase.bids[0];
     const left = timeLeft(phase, model.now);
     const expired = Option.exists(left, Duration.isZero);
+    const finalSeconds = Option.exists(left, (left) =>
+      Duration.isLessThanOrEqualTo(left, softClose),
+    );
     const standing = standingOf(view, phase.bids);
     return h.div.attrs(stylex.attrs(surface.split)).children(
       h.div.attrs(stylex.attrs(surface.pane)).children(
@@ -38,7 +46,7 @@ export const Live = Html.component(LiveLogic).make({
               .children(
                 h.p.attrs(stylex.attrs(surface.muted)).children('Time left'),
                 h.p
-                  .attrs(stylex.attrs(styles.clock))
+                  .attrs(stylex.attrs(styles.clock, finalSeconds && styles.urgent))
                   .children(Option.match(left, { onNone: () => '–:––', onSome: formatClock })),
               ),
           ),
@@ -63,7 +71,11 @@ export const Live = Html.component(LiveLogic).make({
             ),
           h.p
             .attrs(stylex.attrs(surface.muted))
-            .children(`Bids go up by ${formatRupees(view.terms.minimumRaise)}.`),
+            .children(
+              finalSeconds
+                ? `Final seconds. Any bid resets the clock to ${formatClock(softClose)}.`
+                : `Bids go up by ${formatRupees(view.terms.minimumRaise)}.`,
+            ),
           view.role._tag === 'Host' &&
             h.p
               .attrs(stylex.attrs(surface.notice))
@@ -76,7 +88,7 @@ export const Live = Html.component(LiveLogic).make({
             .children(
               top === undefined
                 ? ''
-                : `${isMe(view, top.bidderId) ? 'You' : nameOf(view, top.bidderId)} bid ${formatRupees(top.amount)}.`,
+                : `${isMe(view, top.bidderId) ? 'You' : nameOf(view, top.bidderId)} bid ${formatRupees(top.amount)}.${extendedClock(phase) ? ' Clock extended.' : ''}`,
             ),
         ),
         view.role._tag === 'Guest' && JoinSection(h, { props: { auctionId: view.auctionId } }),
@@ -111,6 +123,7 @@ const styles = stylex.create({
     transitionProperty: 'color',
     transitionDuration: '200ms',
   },
+  urgent: { color: colors.danger },
   standing: { fontWeight: 500 },
   good: { color: colors.positive },
   bad: { color: colors.danger },

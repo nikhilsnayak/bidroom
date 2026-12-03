@@ -5,9 +5,10 @@ import {
   openAuction,
   ravi,
 } from '@bidroom/client-runtime/modules/Auction/Fixtures';
+import { LiveMessage } from '@bidroom/client-runtime/modules/Auction/LiveLogic';
 import { type AcceptedBid, AuctionRole } from '@bidroom/contracts/modules/Auction/Schemas';
 import { describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { DateTime, Duration, Effect } from 'effect';
 import { HtmlScene } from 'effect/ui/html/testing';
 import { Locator } from 'effect/ui/testing';
 
@@ -40,6 +41,21 @@ describe('Live', () => {
     Effect.gen(function* () {
       const s = yield* live(AuctionRole.cases.Host.make({}), []);
       s.expect(Locator.text("You're hosting. Bids appear here as they land.")).toExist();
+    }),
+  );
+
+  it.effect('warns in the final seconds that a bid resets the clock', () =>
+    Effect.gen(function* () {
+      const s = yield* live(asAsha, [bid(ravi, 500)]);
+      const clock = `clock:${Duration.toMillis(Duration.minutes(5))}`;
+      s.subscription(
+        clock,
+        LiveMessage.Ticked({ now: DateTime.subtract(deadline, { seconds: 8 }) }),
+      )
+        .expect(Locator.text('0:08'))
+        .toExist()
+        .expect(Locator.text('Final seconds. Any bid resets the clock to 0:10.'))
+        .toExist();
     }),
   );
 });

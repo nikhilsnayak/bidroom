@@ -27,6 +27,8 @@ A host creates an auction, shares its link, and starts the auction when ready. G
 
 **Recorded bid and accepted bid.** The auction decides one bid at a time, in arrival order, and records each decision durably with its bid ID. A bid qualifies only if it arrives strictly before the deadline. If two bidders bid the same amount, the first is accepted and the second then falls below the new minimum.
 
+**Soft close.** An accepted bid with less than 10 seconds left moves the deadline to 10 seconds after that bid, so nobody wins by sniping the last instant. The deadline never moves earlier, and the auction ends only after 10 quiet seconds.
+
 **Auction view.** Show committed price and leader changes live. Clients count down to the shared deadline on their own clock and reload the full auction view on reconnect. Show accepted bids newest first with bidder name and amount to everyone with the link. Rejected attempts are visible only to the bidder.
 
 ## Auction contract
@@ -67,6 +69,6 @@ Run locally with `pnpm dev` and a text-only item. Keep the host session separate
 1. The host creates an auction at ₹100 with a ₹10 minimum raise. Two guests follow the link, see the waiting auction, and join as bidders.
 2. The host presses Start. Both bidders see the same deadline and bid ₹100.
 3. The auction accepts the first recorded bid and privately rejects the other. Both browsers show the same leader and a ₹110 minimum. The public history contains one bid.
-4. The host disconnects. At the deadline the auction declares the winner. Reopening the link shows the same result.
+4. The host disconnects. A late bid pushes the clock back to 0:10. After 10 quiet seconds the auction declares the winner. Reopening the link shows the same result.
 
 Durability is expected throughout. Exercise retry and reconnect behavior through user actions. An optional item photo using R2 is a later learning exercise.

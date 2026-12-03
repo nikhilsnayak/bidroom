@@ -383,6 +383,20 @@ describe('Auction', () => {
       }).pipe(Effect.provide(TestLayer)),
     );
 
+    it.effect('gives the auction ten more seconds after a late bid', () =>
+      Effect.gen(function* () {
+        const auction = yield* openAuction;
+        yield* TestClock.adjust(Duration.seconds(5 * 60 - 4));
+
+        const view = yield* auction.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) });
+
+        assert.deepStrictEqual(
+          deadlineOf(view),
+          Option.some(DateTime.makeUnsafe(Duration.toMillis(Duration.seconds(5 * 60 + 6)))),
+        );
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
     it.effect('refuses bids at the deadline and keeps the accepted ones', () =>
       Effect.gen(function* () {
         const auction = yield* openAuction;
@@ -458,6 +472,24 @@ describe('Auction', () => {
         const view = yield* awaitView(views, (view) => view.phase._tag === 'Closed');
 
         assert.strictEqual(view.phase._tag, 'Closed');
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect('keeps watchers open past the old deadline after a late bid', () =>
+      Effect.gen(function* () {
+        const auction = yield* openAuction;
+        const views = yield* watch(auction, ravi);
+        yield* awaitView(views, (view) => view.phase._tag === 'Open');
+        yield* TestClock.adjust(Duration.seconds(5 * 60 - 4));
+        yield* auction.Bid({ session: asha, bidId: bidId('a'), amount: rupees(100) });
+
+        yield* TestClock.adjust('5 seconds');
+        const beforeExtendedDeadline = yield* Queue.clear(views);
+        yield* TestClock.adjust('5 seconds');
+        const atExtendedDeadline = yield* awaitView(views, (view) => view.phase._tag === 'Closed');
+
+        assert.isTrue(beforeExtendedDeadline.every((view) => view.phase._tag === 'Open'));
+        assert.deepStrictEqual(bidsOf(atExtendedDeadline), [100]);
       }).pipe(Effect.provide(TestLayer)),
     );
   });

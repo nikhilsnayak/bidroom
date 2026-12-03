@@ -65,6 +65,8 @@ export const AuctionPhase = Schema.TaggedUnion({
 });
 export type AuctionPhase = typeof AuctionPhase.Type;
 
+export const softClose = Duration.seconds(10);
+
 export const minimumBid = (terms: AuctionTerms, bids: ReadonlyArray<AcceptedBid>): Rupees =>
   bids[0] === undefined ? terms.startingPrice : Rupees.make(bids[0].amount + terms.minimumRaise);
 

@@ -3,8 +3,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Duration, Effect, Option } from 'effect';
 import { Story } from 'effect/ui/testing';
 
-import { asha, deadline, openAuction } from './Fixtures.ts';
-import { LiveLogic, LiveMessage, timeLeft } from './LiveLogic.ts';
+import { asha, bid, deadline, openAuction, ravi } from './Fixtures.ts';
+import { extendedClock, LiveLogic, LiveMessage, timeLeft } from './LiveLogic.ts';
 
 const view = openAuction(AuctionRole.cases.Bidder.make({ bidderId: asha }));
 const phase = { _tag: 'Open', deadline, bids: [] } as const;
@@ -24,4 +24,11 @@ describe('LiveLogic', () => {
       assert.deepStrictEqual(timeLeft(phase, s.model.now), Option.some(Duration.zero));
     }),
   );
+
+  it('notices when the top bid moved the deadline', () => {
+    const late = { ...bid(ravi, 510), at: DateTime.subtract(deadline, { seconds: 10 }) };
+    assert.isTrue(extendedClock({ ...phase, bids: [late] }));
+    assert.isFalse(extendedClock({ ...phase, bids: [bid(ravi, 510)] }));
+    assert.isFalse(extendedClock(phase));
+  });
 });

@@ -1,4 +1,4 @@
-import { AuctionPhase, AuctionView } from '@bidroom/contracts/modules/Auction/Schemas';
+import { AuctionPhase, AuctionView, softClose } from '@bidroom/contracts/modules/Auction/Schemas';
 import { DateTime, Duration, Option, Schema, Stream } from 'effect';
 import { Component, Subscription, UiSchema } from 'effect/ui';
 
@@ -16,6 +16,11 @@ export const timeLeft = (phase: OpenPhase, now: Option.Option<DateTime.Utc>) =>
       ? DateTime.distance(now, phase.deadline)
       : Duration.zero,
   );
+
+export const extendedClock = (phase: OpenPhase) =>
+  phase.bids[0] !== undefined &&
+  DateTime.toEpochMillis(DateTime.addDuration(phase.bids[0].at, softClose)) ===
+    DateTime.toEpochMillis(phase.deadline);
 
 export const LiveLogic = Component.define({
   name: 'Live',

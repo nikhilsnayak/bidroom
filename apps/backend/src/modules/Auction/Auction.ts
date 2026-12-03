@@ -28,6 +28,7 @@ import {
   isLeader,
   minimumBid,
   Rupees,
+  softClose,
 } from '@bidroom/contracts/modules/Auction/Schemas';
 import { SessionId } from '@bidroom/contracts/modules/Session/Schemas';
 import * as CloudflareCluster from '@effect/platform-cloudflare/CloudflareCluster';
@@ -332,6 +333,10 @@ export const AuctionLayer = Auction.toLayer(
           yield* insertBid({ id: bidId, bidderId: bidder.id, amount, at: now, rejection });
           if (Option.isSome(rejection)) {
             return yield* rejection.value;
+          }
+          const lastCall = DateTime.addDuration(now, softClose);
+          if (DateTime.isGreaterThan(lastCall, deadline.value)) {
+            yield* updateDeadline(lastCall);
           }
           yield* refresh;
           return yield* viewFor(session);
